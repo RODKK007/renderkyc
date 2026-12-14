@@ -23,6 +23,17 @@ const leer = (id: UniqueIdentifier) => {
 };
 
 /**
+ * Adónde va el foco al soltar (en orden de preferencia): el asa del elemento
+ * movido; si quedó oculta (sección destino plegada), el botón de esa sección.
+ */
+export function focoTrasSoltar(f: Formulario, activo: UniqueIdentifier): string[] {
+  const { tipo, id } = leer(activo);
+  if (tipo === "s:") return [`btn-mover-${id}`];
+  const destino = f.secciones.find((s) => s.preguntas.some((p) => p.id === id));
+  return destino ? [`btn-mover-${id}`, `btn-plegar-${destino.id}`] : [`btn-mover-${id}`];
+}
+
+/**
  * Traduce un arrastre terminado (qué se movió y sobre qué se soltó) en la
  * operación del editor. null si no hay nada que hacer.
  */

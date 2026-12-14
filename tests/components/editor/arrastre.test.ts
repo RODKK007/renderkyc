@@ -81,3 +81,14 @@ describe("deteccionColisiones con teclado (sin puntero)", () => {
     expect(r[0]?.id).toBe("s:s2");
   });
 });
+
+import { focoTrasSoltar } from "@/components/editor/arrastre";
+
+describe("focoTrasSoltar", () => {
+  it("pregunta: su asa y, si quedó oculta, el botón de la sección destino", () => {
+    expect(focoTrasSoltar(f, idArrastre.pregunta("b"))).toEqual(["btn-mover-b", "btn-plegar-s2"]);
+  });
+  it("sección: su asa", () => {
+    expect(focoTrasSoltar(f, idArrastre.seccion("s1"))).toEqual(["btn-mover-s1"]);
+  });
+});

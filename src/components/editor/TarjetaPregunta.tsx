@@ -65,7 +65,7 @@ export function TarjetaPregunta({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={
-        "flex gap-1 rounded-lg py-2 pr-1 hover:bg-fondo-vista " +
+        "group grid grid-cols-[auto_1fr_auto] gap-x-1 rounded-lg py-2 pr-1 hover:bg-fondo-vista " +
         (isDragging
           ? "relative z-10 bg-superficie shadow-lg ring-1 ring-borde-medio"
           : "") +
@@ -76,26 +76,29 @@ export function TarjetaPregunta({
       }
     >
       <Asa
+        id={idBoton("mover", p.id)}
         etiqueta={`Mover ${nombre}`}
         attributes={attributes}
         listeners={listeners}
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1.5">
-        <p className="text-base text-texto">{p.texto}</p>
-        <div className="flex flex-wrap gap-1.5">
-          <Insignia>{describirPregunta(p)}</Insignia>
-          <Insignia>{p.obligatoria ? "Obligatoria" : "Opcional"}</Insignia>
-          {condicion && (
-            <Insignia variante="contorno" title={condicion}>
-              <span aria-hidden="true">
-                {`Si ${recortar(textoOrigen ?? "otra pregunta")} = ${p.condicion!.valorEsperado}`}
-              </span>
-              <span className="sr-only">{condicion}</span>
-            </Insignia>
-          )}
-        </div>
+      <p className="min-w-0 self-center py-1.5 text-base text-texto">
+        {p.texto}
+      </p>
+      {/* Las insignias usan todo el ancho (debajo del texto y los botones) para
+          no aplastarse en una burbuja alta cuando el texto es largo. */}
+      <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap gap-1.5 pb-1">
+        <Insignia>{describirPregunta(p)}</Insignia>
+        <Insignia>{p.obligatoria ? "Obligatoria" : "Opcional"}</Insignia>
+        {condicion && (
+          <Insignia variante="contorno" title={condicion}>
+            <span aria-hidden="true">
+              {`Si ${recortar(textoOrigen ?? "otra pregunta")} = ${p.condicion!.valorEsperado}`}
+            </span>
+            <span className="sr-only">{condicion}</span>
+          </Insignia>
+        )}
       </div>
-      <div className="flex shrink-0 flex-wrap items-start justify-end">
+      <div className="col-start-3 row-start-1 flex shrink-0 items-start justify-end">
         <BotonIcono
           id={idBoton("editar", p.id)}
           aria-label={`Editar ${nombre}`}
@@ -103,22 +106,26 @@ export function TarjetaPregunta({
         >
           <IconoLapiz />
         </BotonIcono>
-        <BotonIcono
-          id={idBoton("subir", p.id)}
-          aria-label={`Subir ${nombre}`}
-          disabled={esPrimera}
-          onClick={() => alMover("arriba")}
-        >
-          <IconoFlechaArriba />
-        </BotonIcono>
-        <BotonIcono
-          id={idBoton("bajar", p.id)}
-          aria-label={`Bajar ${nombre}`}
-          disabled={esUltima}
-          onClick={() => alMover("abajo")}
-        >
-          <IconoFlechaAbajo />
-        </BotonIcono>
+        {/* Las flechas (alternativa al arrastre) aparecen al pasar el mouse o
+            al llegar con el teclado, para dejar ancho al texto. */}
+        <span className="hidden group-focus-within:contents group-hover:contents">
+          <BotonIcono
+            id={idBoton("subir", p.id)}
+            aria-label={`Subir ${nombre}`}
+            disabled={esPrimera}
+            onClick={() => alMover("arriba")}
+          >
+            <IconoFlechaArriba />
+          </BotonIcono>
+          <BotonIcono
+            id={idBoton("bajar", p.id)}
+            aria-label={`Bajar ${nombre}`}
+            disabled={esUltima}
+            onClick={() => alMover("abajo")}
+          >
+            <IconoFlechaAbajo />
+          </BotonIcono>
+        </span>
         <BotonIcono
           peligro
           aria-label={`Eliminar ${nombre}`}

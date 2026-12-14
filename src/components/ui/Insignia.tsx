@@ -13,7 +13,7 @@ export function Insignia({ variante = "relleno", className = "", ...props }: Ins
       : "border border-borde-suave bg-superficie text-texto-suave";
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-medium ${estilo} ${className}`.trim()}
+      className={`inline-flex items-center rounded-2xl px-2.5 py-0.5 leading-snug text-sm font-medium ${estilo} ${className}`.trim()}
       {...props}
     />
   );

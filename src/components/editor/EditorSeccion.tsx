@@ -96,8 +96,9 @@ export function EditorSeccion({
           : "")
       }
     >
-      <div className="flex items-center gap-1 py-2 pr-2 pl-1">
+      <div className="group flex items-center gap-1 py-2 pr-2 pl-1">
         <Asa
+          id={idBoton("mover", seccion.id)}
           etiqueta={`Mover sección ${nombre}`}
           attributes={attributes}
           listeners={listeners}
@@ -124,6 +125,9 @@ export function EditorSeccion({
               {n}
             </span>
             <span className="sr-only">{` (${n} ${n === 1 ? "pregunta" : "preguntas"})`}</span>
+            <IconoChevron
+              className={`ml-auto size-5 shrink-0 text-texto-suave transition-transform ${abierta ? "rotate-180" : ""}`}
+            />
           </button>
         </h2>
         <BotonIcono
@@ -133,39 +137,31 @@ export function EditorSeccion({
         >
           <IconoLapiz />
         </BotonIcono>
-        <BotonIcono
-          id={idBoton("subir", seccion.id)}
-          aria-label={`Subir la sección ${nombre}`}
-          disabled={indice === 0}
-          onClick={() => acciones.moverSeccion(seccion.id, "arriba")}
-        >
-          <IconoFlechaArriba />
-        </BotonIcono>
-        <BotonIcono
-          id={idBoton("bajar", seccion.id)}
-          aria-label={`Bajar la sección ${nombre}`}
-          disabled={indice === total - 1}
-          onClick={() => acciones.moverSeccion(seccion.id, "abajo")}
-        >
-          <IconoFlechaAbajo />
-        </BotonIcono>
+        {/* Flechas: alternativa al arrastre, visibles al pasar el mouse o con el teclado. */}
+        <span className="hidden group-focus-within:contents group-hover:contents">
+          <BotonIcono
+            id={idBoton("subir", seccion.id)}
+            aria-label={`Subir la sección ${nombre}`}
+            disabled={indice === 0}
+            onClick={() => acciones.moverSeccion(seccion.id, "arriba")}
+          >
+            <IconoFlechaArriba />
+          </BotonIcono>
+          <BotonIcono
+            id={idBoton("bajar", seccion.id)}
+            aria-label={`Bajar la sección ${nombre}`}
+            disabled={indice === total - 1}
+            onClick={() => acciones.moverSeccion(seccion.id, "abajo")}
+          >
+            <IconoFlechaAbajo />
+          </BotonIcono>
+        </span>
         <BotonIcono
           peligro
           aria-label={`Eliminar sección ${nombre}`}
           onClick={() => acciones.eliminarSeccion(seccion)}
         >
           <IconoPapelera />
-        </BotonIcono>
-        {/* Duplica al botón del título, solo para el mouse. */}
-        <BotonIcono
-          aria-label={abierta ? "Plegar" : "Desplegar"}
-          aria-hidden="true"
-          tabIndex={-1}
-          onClick={alternar}
-        >
-          <IconoChevron
-            className={`size-5 transition-transform ${abierta ? "rotate-180" : ""}`}
-          />
         </BotonIcono>
       </div>
 

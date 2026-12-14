@@ -9,13 +9,32 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import Link from "next/link";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
-import { Button, Dialogo, IconoLapiz, IconoMas, Insignia } from "@/components/ui";
+import {
+  Button,
+  Dialogo,
+  IconoLapiz,
+  IconoMas,
+  Insignia,
+} from "@/components/ui";
 import { generarId } from "@/lib/id";
-import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
+import {
+  almacenNavegador,
+  type AlmacenFormularios,
+} from "@/lib/almacen/formularios";
 import { origenesPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
@@ -24,6 +43,7 @@ import { CampoNombre } from "./CampoNombre";
 import {
   anuncios,
   coordenadasTeclado,
+  focoTrasSoltar,
   deteccionColisiones,
   idArrastre,
   instrucciones,
@@ -31,10 +51,18 @@ import {
   resolverArrastre,
 } from "./arrastre";
 import { BotonAgregar, BotonIcono } from "./botones";
-import { EditorSeccion, type AccionesSeccion, type Edicion } from "./EditorSeccion";
+import {
+  EditorSeccion,
+  type AccionesSeccion,
+  type Edicion,
+} from "./EditorSeccion";
 import { FormularioPregunta } from "./FormularioPregunta";
 import { estadoInicial, reducirEditor } from "./estado";
 import { idBoton } from "./TarjetaPregunta";
+import { Divisor } from "./Divisor";
+
+// Ancho del panel de secciones (px), ajustable con el divisor.
+const ANCHO_PANEL = { inicial: 544, min: 360, max: 960 };
 
 const ESPERA_GUARDADO_MS = 500;
 const RENOMBRAR_FORMULARIO = "formulario";
@@ -50,11 +78,15 @@ export interface EditorFormularioProps {
   almacen?: AlmacenFormularios;
 }
 
-export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFormularioProps) {
+export function EditorFormulario({
+  id,
+  almacen = almacenNavegador(),
+}: EditorFormularioProps) {
   const [estado, dispatch] = useReducer(reducirEditor, estadoInicial);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   /** Id de la sección (o "formulario") cuyo nombre se está cambiando. */
   const [renombrando, setRenombrando] = useState<string | null>(null);
+  const [anchoPanel, setAnchoPanel] = useState(ANCHO_PANEL.inicial);
   /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
   const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
@@ -94,7 +126,9 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   }, [almacen, id]);
 
   // Guardado automático: espera una pausa corta después del último cambio.
-  const porGuardar = useRef<{ formulario: Formulario; version: number } | null>(null);
+  const porGuardar = useRef<{ formulario: Formulario; version: number } | null>(
+    null,
+  );
   const guardar = useCallback(() => {
     const pendiente = porGuardar.current;
     if (!pendiente) return;
@@ -107,7 +141,10 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
 
   useEffect(() => {
     if (!estado.formulario || estado.version === estado.versionGuardada) return;
-    porGuardar.current = { formulario: estado.formulario, version: estado.version };
+    porGuardar.current = {
+      formulario: estado.formulario,
+      version: estado.version,
+    };
     const espera = setTimeout(guardar, ESPERA_GUARDADO_MS);
     return () => clearTimeout(espera);
   }, [estado.formulario, estado.version, estado.versionGuardada, guardar]);
@@ -138,7 +175,8 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
       setRenombrando(seccionId);
     },
     terminarRenombrar: (seccionId, nombre) => {
-      if (nombre !== undefined) cambiar((f) => op.renombrarSeccion(f, seccionId, nombre));
+      if (nombre !== undefined)
+        cambiar((f) => op.renombrarSeccion(f, seccionId, nombre));
       setRenombrando(null);
       enfocar(idBoton("nombre", seccionId));
     },
@@ -148,8 +186,13 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
     eliminarSeccion: (seccion) => {
       const n = seccion.preguntas.length;
-      const detalle = n === 1 ? " y su pregunta" : n > 1 ? ` y sus ${n} preguntas` : "";
-      if (!window.confirm(`¿Eliminar la sección «${seccion.titulo}»${detalle}? No se puede deshacer.`)) {
+      const detalle =
+        n === 1 ? " y su pregunta" : n > 1 ? ` y sus ${n} preguntas` : "";
+      if (
+        !window.confirm(
+          `¿Eliminar la sección «${seccion.titulo}»${detalle}? No se puede deshacer.`,
+        )
+      ) {
         return;
       }
       cambiar((f) => op.eliminarSeccion(f, seccion.id));
@@ -165,11 +208,20 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
     moverPregunta: (pregunta, direccion) => {
       cambiar((f) => op.moverPregunta(f, pregunta.id, direccion));
-      enfocar(...flechas(direccion, pregunta.id), idBoton("editar", pregunta.id));
+      enfocar(
+        ...flechas(direccion, pregunta.id),
+        idBoton("editar", pregunta.id),
+      );
     },
     eliminarPregunta: (pregunta) => {
-      if (!window.confirm(`¿Eliminar la pregunta «${pregunta.texto}»? No se puede deshacer.`)) return;
-      if (edicion?.tipo === "editar" && edicion.preguntaId === pregunta.id) setEdicion(null);
+      if (
+        !window.confirm(
+          `¿Eliminar la pregunta «${pregunta.texto}»? No se puede deshacer.`,
+        )
+      )
+        return;
+      if (edicion?.tipo === "editar" && edicion.preguntaId === pregunta.id)
+        setEdicion(null);
       const seccion = estado.formulario?.secciones.find((s) =>
         s.preguntas.some((p) => p.id === pregunta.id),
       );
@@ -179,9 +231,15 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
   };
 
-  function guardarPregunta(seccionId: string, pregunta: Pregunta, esNueva: boolean) {
+  function guardarPregunta(
+    seccionId: string,
+    pregunta: Pregunta,
+    esNueva: boolean,
+  ) {
     cambiar((f) =>
-      esNueva ? op.agregarPregunta(f, seccionId, pregunta) : op.actualizarPregunta(f, pregunta),
+      esNueva
+        ? op.agregarPregunta(f, seccionId, pregunta)
+        : op.actualizarPregunta(f, pregunta),
     );
     setEdicion(null);
     enfocar(idBoton("editar", pregunta.id));
@@ -191,7 +249,9 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   // que un clic en el asa cuente como arrastre.
   const sensores = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 8 },
+    }),
     useSensor(KeyboardSensor, { coordinateGetter: coordenadasTeclado }),
   );
 
@@ -200,7 +260,11 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     if (!actual) return;
     const resultado = resolverArrastre(actual, active.id, over?.id);
     // Sin cambio y sin aviso (soltó en el mismo lugar): no hay nada que guardar.
-    if (resultado && (resultado.formulario !== actual || resultado.aviso)) cambiar(() => resultado);
+    if (resultado && (resultado.formulario !== actual || resultado.aviso)) {
+      cambiar(() => resultado);
+      // Si el elemento quedó en una sección plegada, su asa desaparece.
+      enfocar(...focoTrasSoltar(resultado.formulario, active.id));
+    }
   }
 
   function agregarSeccion() {
@@ -212,14 +276,18 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   }
 
   if (!estado.cargado) {
-    return <p className="p-6 text-base text-texto-suave">Cargando formulario…</p>;
+    return (
+      <p className="p-6 text-base text-texto-suave">Cargando formulario…</p>
+    );
   }
 
   const formulario = estado.formulario;
   if (!formulario) {
     return (
       <div className="flex flex-col items-start gap-4 p-6">
-        <h1 className="text-3xl font-bold text-texto">No encontramos este formulario</h1>
+        <h1 className="text-3xl font-bold text-texto">
+          No encontramos este formulario
+        </h1>
         <p className="text-base text-texto-suave">
           Puede que se haya eliminado o que se haya creado en otro navegador.
         </p>
@@ -265,7 +333,9 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
           <span aria-hidden="true" className="text-xl text-decorativo-suave">
             /
           </span>
-          <h1 className="min-w-0 text-lg font-semibold text-texto">{formulario.titulo}</h1>
+          <h1 className="min-w-0 text-lg font-semibold text-texto">
+            {formulario.titulo}
+          </h1>
           <BotonIcono
             id={idBoton("nombre", RENOMBRAR_FORMULARIO)}
             aria-label="Cambiar nombre del formulario"
@@ -334,10 +404,13 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
         )}
       </header>
 
-      <div className="grid flex-1 lg:grid-cols-[minmax(22rem,30rem)_1fr]">
+      <div
+        className="grid flex-1 lg:grid-cols-[min(var(--ancho-panel),60vw)_auto_1fr]"
+        style={{ "--ancho-panel": `${anchoPanel}px` } as CSSProperties}
+      >
         <section
           aria-label="Secciones y preguntas"
-          className="flex flex-col gap-3 border-borde-suave p-6 lg:border-r"
+          className="flex min-w-0 flex-col gap-3 p-6"
         >
           {formulario.secciones.length === 0 && (
             <p className="text-base text-texto-suave">
@@ -376,6 +449,13 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
           </BotonAgregar>
         </section>
 
+        <Divisor
+          ancho={anchoPanel}
+          min={ANCHO_PANEL.min}
+          max={ANCHO_PANEL.max}
+          alCambiar={setAnchoPanel}
+        />
+
         <section
           aria-label="Vista previa"
           tabIndex={0}
@@ -393,8 +473,12 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
 
       <Dialogo
         abierto={Boolean(seccionEdicion)}
-        titulo={edicion?.tipo === "editar" ? "Editar pregunta" : "Nueva pregunta"}
-        subtitulo={seccionEdicion ? `Sección: ${seccionEdicion.titulo}` : undefined}
+        titulo={
+          edicion?.tipo === "editar" ? "Editar pregunta" : "Nueva pregunta"
+        }
+        subtitulo={
+          seccionEdicion ? `Sección: ${seccionEdicion.titulo}` : undefined
+        }
         alCerrar={() => setEdicion(null)}
       >
         {seccionEdicion && (
@@ -403,9 +487,13 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
             inicial={preguntaEdicion}
             origenes={origenesPosibles(
               formulario,
-              preguntaEdicion ? { preguntaId: preguntaEdicion.id } : { seccionId: seccionEdicion.id },
+              preguntaEdicion
+                ? { preguntaId: preguntaEdicion.id }
+                : { seccionId: seccionEdicion.id },
             )}
-            alGuardar={(p) => guardarPregunta(seccionEdicion.id, p, !preguntaEdicion)}
+            alGuardar={(p) =>
+              guardarPregunta(seccionEdicion.id, p, !preguntaEdicion)
+            }
             alCancelar={() => setEdicion(null)}
           />
         )}

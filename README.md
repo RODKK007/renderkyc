@@ -62,18 +62,25 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 
 ## Cómo usar el editor
 
-1. Inicia sesión y, en **Mis formularios**, elige **Nuevo formulario: persona
-   natural** o **persona jurídica**. Cada uno parte de una plantilla base.
-2. En el editor puedes cambiar el nombre del formulario y de cada sección,
-   agregar, subir, bajar o eliminar secciones y preguntas.
-3. **Agregar pregunta** abre el formulario de la pregunta al final de la
-   sección; **Editar** lo abre justo debajo de la pregunta. Ahí eliges el tipo
-   de respuesta, el formato, la lista de opciones (propia o ya preparada), si
-   es obligatoria y si solo se muestra según la respuesta a otra pregunta.
-4. La vista previa, a la derecha, muestra el formulario tal como se entregará.
-   Puedes responder en ella para probar las preguntas condicionales; esas
-   respuestas no se guardan.
-5. Los cambios se guardan solos.
+1. Inicia sesión y, en **Mis formularios**, toca **Crear nuevo formulario** y
+   elige persona natural o persona jurídica. Cada uno parte de una plantilla
+   base que puedes cambiar.
+2. En el editor, a la izquierda están las secciones. Toca el título de una
+   sección para desplegar sus preguntas. Con los iconos puedes cambiar su
+   nombre, subirla, bajarla o eliminarla.
+3. **Agregar pregunta** y el lápiz de una pregunta abren una ventana donde eliges
+   el tipo (texto corto, párrafo, numérico, moneda, porcentaje, fecha, sí o no,
+   lista de opciones), si es obligatoria y si solo se muestra según la
+   respuesta a otra pregunta. Escape cierra la ventana sin guardar.
+4. Para cambiar el orden, arrastra el asa ⠿ de una sección o pregunta (puedes
+   llevar una pregunta a otra sección). Con teclado: enfoca el asa, pulsa la
+   barra espaciadora, muévete con las flechas y vuelve a pulsar la barra
+   espaciadora para soltar. Los botones de flecha también sirven.
+5. La vista previa, a la derecha, muestra el formulario como se entregará.
+   Puedes responderla para probar las preguntas condicionales; esas
+   respuestas no se guardan. Desde Mis formularios también puedes abrir solo
+   la vista previa.
+6. Los cambios se guardan solos.
 
 ## Alcance
 

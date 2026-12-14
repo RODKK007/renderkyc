@@ -47,6 +47,8 @@ const RADIO = 11;
 // papel se vean sus opciones; los países van en lista desplegable.
 const MAX_CASILLAS = 12;
 const INTERLINEA_OPCION = 12;
+// Lista larga de varias respuestas (países): recuadro con varias filas.
+const ALTO_LISTA_MULTIPLE = 90;
 
 // Sustitutos legibles para símbolos frecuentes que la fuente estándar no tiene.
 const SUSTITUTOS: Record<string, string> = {
@@ -277,7 +279,8 @@ export async function generarPdf(
       TAM.etiqueta,
       ANCHO_UTIL,
     );
-    const nota = p.condicion
+    const multiple = p.tipo === "lista_opciones" && Boolean(p.seleccionMultiple);
+    const notaCondicion = p.condicion
       ? partir(
           limpiar(
             `Responda solo si la respuesta a «${textos.get(p.condicion.preguntaId) ?? "otra pregunta"}» ` +
@@ -288,6 +291,9 @@ export async function generarPdf(
           ANCHO_UTIL,
         )
       : [];
+    const nota = multiple
+      ? [...notaCondicion, "Puede marcar varias opciones."]
+      : notaCondicion;
     const conOtra = p.tipo === "lista_opciones" && p.permiteOtra;
     const todas = unicas([
       ...opcionesDePregunta(p).map(limpiar),
@@ -319,7 +325,9 @@ export async function generarPdf(
           ? p.tipo === "si_no"
             ? 18
             : altosFila.reduce((a, b) => a + b, 0)
-          : ALTO_CAMPO;
+          : multiple
+            ? ALTO_LISTA_MULTIPLE
+            : ALTO_CAMPO;
     const altoOtra = conOtra ? TAM.texto * 1.3 + 4 + ALTO_CAMPO + 4 : 0;
     const alto =
       etiqueta.length * TAM.etiqueta * 1.3 +
@@ -339,7 +347,34 @@ export async function generarPdf(
     const nombre = nombreCampo(p.id);
     const exigir = p.obligatoria && !p.condicion;
 
-    if (casillas) {
+    if (casillas && multiple) {
+      // Varias respuestas: una casilla cuadrada por opción.
+      todas.forEach((o, i) => {
+        const x = MARGEN + (i % 2) * anchoColumna;
+        const fila = Math.floor(i / 2);
+        const yFila = y - altosFila.slice(0, fila).reduce((a, b) => a + b, 0);
+        const casilla = form.createCheckBox(`${nombre}-${i + 1}`);
+        describir(casilla, `${p.texto}: ${o}`);
+        casilla.addToPage(pagina, {
+          x,
+          y: yFila - RADIO - 2,
+          width: RADIO,
+          height: RADIO,
+          borderColor: COLOR.borde,
+          borderWidth: 1,
+        });
+        lineasOpcion[i].forEach((linea, n) =>
+          pagina.drawText(linea, {
+            x: x + RADIO + 6,
+            y: yFila - RADIO - n * INTERLINEA_OPCION,
+            size: TAM.texto,
+            font: fuentes.normal,
+            color: COLOR.texto,
+          }),
+        );
+      });
+      y -= altosFila.reduce((a, b) => a + b, 0);
+    } else if (casillas) {
       const grupo = form.createRadioGroup(nombre);
       describir(grupo, p.texto);
       if (p.tipo === "si_no") {
@@ -390,6 +425,24 @@ export async function generarPdf(
         y -= altosFila.reduce((a, b) => a + b, 0);
       }
       if (exigir) grupo.enableRequired();
+    } else if (multiple) {
+      // Lista larga de varias respuestas: recuadro donde se marcan varias
+      // (Ctrl + clic en la mayoría de los lectores).
+      const lista = form.createOptionList(nombre);
+      describir(lista, p.texto);
+      lista.addOptions(todas);
+      lista.enableMultiselect();
+      lista.addToPage(pagina, {
+        x: MARGEN,
+        y: y - ALTO_LISTA_MULTIPLE,
+        width: ANCHO_UTIL,
+        height: ALTO_LISTA_MULTIPLE,
+        font: fuentes.normal,
+        ...estiloCampo,
+      });
+      lista.setFontSize(TAM.texto);
+      if (exigir) lista.enableRequired();
+      y -= ALTO_LISTA_MULTIPLE;
     } else if (p.tipo === "lista_opciones") {
       const lista = form.createDropdown(nombre);
       describir(lista, p.texto);
@@ -460,7 +513,7 @@ export async function generarPdf(
     if (conOtra) {
       y -= 4;
       escribir(
-        [`Si eligió «${OPCION_OTRA}», especifique:`],
+        [`Si ${multiple ? "marcó" : "eligió"} «${OPCION_OTRA}», especifique:`],
         fuentes.normal,
         TAM.texto,
       );

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  PDFCheckBox,
   PDFDocument,
   PDFDropdown,
   PDFHexString,
   PDFName,
+  PDFOptionList,
   PDFRadioGroup,
   PDFString,
   PDFTextField,
@@ -311,5 +313,56 @@ describe("partir", () => {
     expect(lineas.join("")).toBe(
       "https://www.empresa-ejemplo-muy-larga.com.pa/contacto/servicios/consulta",
     );
+  });
+});
+
+describe("listas de varias respuestas", () => {
+  const conPreguntas = (preguntas: Pregunta[]): Formulario => ({
+    ...f,
+    secciones: [{ id: "s", titulo: "S", preguntas }],
+  });
+
+  it("las cortas son casillas cuadradas, una por opción, con su descripción", async () => {
+    const bytes = await generarPdf(
+      conPreguntas([
+        {
+          id: "prod",
+          texto: "Productos",
+          tipo: "lista_opciones",
+          opciones: ["Fondos", "Bonos"],
+          permiteOtra: true,
+          seleccionMultiple: true,
+          obligatoria: true,
+        },
+      ]),
+    );
+    const form = (await PDFDocument.load(bytes)).getForm();
+    const casillas = form.getFields().filter((c) => c instanceof PDFCheckBox);
+    expect(casillas.map((c) => c.getName())).toEqual(["prod-1", "prod-2", "prod-3"]);
+    expect(form.getFields().some((c) => c instanceof PDFRadioGroup)).toBe(false);
+    const tu = casillas[0].acroField.dict.lookup(PDFName.of("TU"));
+    expect((tu as PDFHexString).decodeText()).toBe("Productos: Fondos");
+    const { width, height } = casillas[0].acroField.getWidgets()[0].getRectangle();
+    expect(width).toBe(height);
+    expect(form.getTextField("prod-otra")).toBeInstanceOf(PDFTextField);
+  });
+
+  it("las largas (países) son una lista en la que se pueden elegir varias", async () => {
+    const bytes = await generarPdf(
+      conPreguntas([
+        {
+          id: "paises",
+          texto: "Países donde opera",
+          tipo: "lista_opciones",
+          listaPredefinida: "pais",
+          seleccionMultiple: true,
+          obligatoria: false,
+        },
+      ]),
+    );
+    const lista = (await PDFDocument.load(bytes)).getForm().getField("paises");
+    expect(lista).toBeInstanceOf(PDFOptionList);
+    expect((lista as PDFOptionList).isMultiselect()).toBe(true);
+    expect((lista as PDFOptionList).getOptions()).toContain("Panamá");
   });
 });

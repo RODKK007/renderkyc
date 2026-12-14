@@ -73,8 +73,12 @@ export function EditorSeccion({
     transform,
     transition,
     isDragging,
+    isOver,
+    active,
   } = useSortable({
     id: idArrastre.seccion(seccion.id),
+    // Sin preguntas a la vista: se puede soltar una pregunta sobre la sección.
+    data: { sinPreguntas: !abierta || n === 0 },
     attributes: { roleDescription: "elemento que se puede mover" },
   });
 
@@ -85,7 +89,11 @@ export function EditorSeccion({
       aria-labelledby={idTitulo}
       className={
         "rounded-[10px] border border-borde-medio bg-superficie " +
-        (isDragging ? "relative z-10 shadow-lg" : "")
+        (isDragging ? "relative z-10 shadow-lg" : "") +
+        // Una pregunta sobre la sección (plegada o vacía) irá al final de ella.
+        (isOver && String(active?.id).startsWith("p:")
+          ? " outline-2 outline-primario"
+          : "")
       }
     >
       <div className="flex items-center gap-1 py-2 pr-2 pl-1">
@@ -111,7 +119,7 @@ export function EditorSeccion({
             </span>
             <span
               aria-hidden="true"
-              className="rounded-full bg-gris-claro px-2 py-0.5 text-sm text-texto-suave"
+              className="rounded-full border border-borde-suave bg-fondo-vista px-2 py-0.5 text-sm text-texto-suave"
             >
               {n}
             </span>

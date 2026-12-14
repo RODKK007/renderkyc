@@ -29,7 +29,8 @@ export interface TarjetaPreguntaProps {
 
 export const idBoton = (accion: string, id: string) => `btn-${accion}-${id}`;
 
-const recortar = (t: string, max = 28) => (t.length > max ? `${t.slice(0, max - 1)}…` : t);
+const recortar = (t: string, max = 28) =>
+  t.length > max ? `${t.slice(0, max - 1)}…` : t;
 
 export function TarjetaPregunta({
   pregunta: p,
@@ -41,12 +42,23 @@ export function TarjetaPregunta({
   alEliminar,
 }: TarjetaPreguntaProps) {
   const nombre = `«${p.texto}»`;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+    isOver,
+    isSorting,
+    active,
+  } = useSortable({
     id: idArrastre.pregunta(p.id),
     attributes: { roleDescription: "elemento que se puede mover" },
   });
   const condicion =
-    p.condicion && `Se muestra si «${textoOrigen ?? "otra pregunta"}» es «${p.condicion.valorEsperado}»`;
+    p.condicion &&
+    `Se muestra si «${textoOrigen ?? "otra pregunta"}» es «${p.condicion.valorEsperado}»`;
 
   return (
     <li
@@ -54,10 +66,20 @@ export function TarjetaPregunta({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={
         "flex gap-1 rounded-lg py-2 pr-1 hover:bg-fondo-vista " +
-        (isDragging ? "relative z-10 bg-superficie shadow-lg ring-1 ring-borde-medio" : "")
+        (isDragging
+          ? "relative z-10 bg-superficie shadow-lg ring-1 ring-borde-medio"
+          : "") +
+        // Llega una pregunta de otra sección: línea donde quedará (antes de esta).
+        (isOver && active && !isSorting
+          ? "shadow-[inset_0_3px_0_0_var(--color-primario)]"
+          : "")
       }
     >
-      <Asa etiqueta={`Mover ${nombre}`} attributes={attributes} listeners={listeners} />
+      <Asa
+        etiqueta={`Mover ${nombre}`}
+        attributes={attributes}
+        listeners={listeners}
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1.5">
         <p className="text-base text-texto">{p.texto}</p>
         <div className="flex flex-wrap gap-1.5">
@@ -74,7 +96,11 @@ export function TarjetaPregunta({
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-start justify-end">
-        <BotonIcono id={idBoton("editar", p.id)} aria-label={`Editar ${nombre}`} onClick={alEditar}>
+        <BotonIcono
+          id={idBoton("editar", p.id)}
+          aria-label={`Editar ${nombre}`}
+          onClick={alEditar}
+        >
           <IconoLapiz />
         </BotonIcono>
         <BotonIcono
@@ -93,7 +119,11 @@ export function TarjetaPregunta({
         >
           <IconoFlechaAbajo />
         </BotonIcono>
-        <BotonIcono peligro aria-label={`Eliminar ${nombre}`} onClick={alEliminar}>
+        <BotonIcono
+          peligro
+          aria-label={`Eliminar ${nombre}`}
+          onClick={alEliminar}
+        >
           <IconoCerrar />
         </BotonIcono>
       </div>

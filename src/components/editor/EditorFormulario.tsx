@@ -3,17 +3,13 @@
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
@@ -27,6 +23,7 @@ import type { Formulario, Pregunta } from "@/lib/template/schema";
 import { CampoNombre } from "./CampoNombre";
 import {
   anuncios,
+  coordenadasTeclado,
   deteccionColisiones,
   idArrastre,
   instrucciones,
@@ -62,10 +59,15 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
   // Foco a mover después del próximo render (al cerrar un formulario o mover algo).
-  const focoPendiente = useRef<string | null>(null);
+  // Se da una lista: el primero que exista y no esté deshabilitado (p. ej. si
+  // «Subir» quedó deshabilitado porque el elemento ya es el primero).
+  const focoPendiente = useRef<string[] | null>(null);
   useEffect(() => {
     if (focoPendiente.current) {
-      document.getElementById(focoPendiente.current)?.focus();
+      const destino = focoPendiente.current
+        .map((id) => document.getElementById(id))
+        .find((el) => el && !(el as HTMLButtonElement).disabled);
+      destino?.focus();
       focoPendiente.current = null;
     }
   });
@@ -122,9 +124,13 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   const cambiar = (cambio: (f: Formulario) => Formulario | op.Resultado) =>
     dispatch({ tipo: "cambiar", cambio });
 
-  const enfocar = (idElemento: string) => {
-    focoPendiente.current = idElemento;
+  const enfocar = (...ids: string[]) => {
+    focoPendiente.current = ids;
   };
+  const flechas = (direccion: op.Direccion, id: string) =>
+    direccion === "arriba"
+      ? [idBoton("subir", id), idBoton("bajar", id)]
+      : [idBoton("bajar", id), idBoton("subir", id)];
 
   const acciones: AccionesSeccion = {
     empezarRenombrar: (seccionId) => {
@@ -138,7 +144,7 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
     moverSeccion: (seccionId, direccion) => {
       cambiar((f) => op.moverSeccion(f, seccionId, direccion));
-      enfocar(idBoton(direccion === "arriba" ? "subir" : "bajar", seccionId));
+      enfocar(...flechas(direccion, seccionId), idBoton("plegar", seccionId));
     },
     eliminarSeccion: (seccion) => {
       const n = seccion.preguntas.length;
@@ -159,7 +165,7 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
     moverPregunta: (pregunta, direccion) => {
       cambiar((f) => op.moverPregunta(f, pregunta.id, direccion));
-      enfocar(idBoton(direccion === "arriba" ? "subir" : "bajar", pregunta.id));
+      enfocar(...flechas(direccion, pregunta.id), idBoton("editar", pregunta.id));
     },
     eliminarPregunta: (pregunta) => {
       if (!window.confirm(`¿Eliminar la pregunta «${pregunta.texto}»? No se puede deshacer.`)) return;
@@ -184,9 +190,9 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   // Arrastrar y soltar (mouse, toque y teclado). Una distancia mínima evita
   // que un clic en el asa cuente como arrastre.
   const sensores = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: coordenadasTeclado }),
   );
 
   function soltar({ active, over }: DragEndEvent) {
@@ -277,7 +283,7 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
               "rounded-full px-3 py-0.5 text-sm " +
               (estado.errorGuardado
                 ? "border border-peligro bg-peligro-claro font-semibold text-peligro"
-                : "bg-gris-claro text-texto-suave")
+                : "border border-borde-suave bg-fondo-vista text-texto-suave")
             }
           >
             {textoEstado}
@@ -378,7 +384,8 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
             "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foco"
           }
         >
-          <div className="mx-auto max-w-3xl">
+          {/* Fija al costado (con su propio desplazamiento) mientras se edita. */}
+          <div className="mx-auto max-w-3xl lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
             <VistaPrevia formulario={formulario} />
           </div>
         </section>

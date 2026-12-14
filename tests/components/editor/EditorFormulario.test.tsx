@@ -256,7 +256,14 @@ describe("EditorFormulario", () => {
     const asaPregunta = within(editor()).getByRole("button", { name: "Mover «Nombre»" });
     for (const asa of [asaSeccion, asaPregunta]) {
       expect(asa).toHaveAttribute("aria-roledescription", "elemento que se puede mover");
-      expect(asa).toHaveAccessibleDescription(/barra espaciadora/);
+      // Las instrucciones se montan justo después del primer render.
+      await waitFor(() => expect(asa).toHaveAccessibleDescription(/barra espaciadora/));
     }
+  });
+
+  it("si el elemento movido queda al final, el foco pasa a la otra flecha", async () => {
+    const { editor } = await abrir();
+    await userEvent.click(within(editor()).getByRole("button", { name: "Bajar la sección «Datos»" }));
+    expect(within(editor()).getByRole("button", { name: "Subir la sección «Datos»" })).toHaveFocus();
   });
 });

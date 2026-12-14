@@ -22,12 +22,12 @@ export function BarraSuperior({ children }: { children?: ReactNode }) {
 export function InicialUsuario({ correo }: { correo: string }) {
   return (
     <span className="flex items-center gap-3">
-      <span className="text-base text-texto-suave">{correo}</span>
+      {correo && <span className="text-base text-texto-suave">{correo}</span>}
       <span
         aria-hidden="true"
         className="flex size-11 items-center justify-center rounded-full bg-primario text-base font-semibold text-white"
       >
-        {correo.charAt(0).toUpperCase()}
+        {correo.charAt(0).toUpperCase() || "?"}
       </span>
     </span>
   );

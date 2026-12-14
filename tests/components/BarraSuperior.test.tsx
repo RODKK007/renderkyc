@@ -8,4 +8,9 @@ describe("InicialUsuario", () => {
     expect(screen.getByText("A")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByText("ana.prueba@ejemplo.com")).toBeInTheDocument();
   });
+
+  it("sin correo muestra un signo genérico en vez de un círculo vacío", () => {
+    render(<InicialUsuario correo="" />);
+    expect(screen.getByText("?")).toHaveAttribute("aria-hidden", "true");
+  });
 });

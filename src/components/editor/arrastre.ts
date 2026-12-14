@@ -1,5 +1,7 @@
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   closestCenter,
+  type KeyboardCoordinateGetter,
   pointerWithin,
   type Announcements,
   type CollisionDetection,
@@ -61,7 +63,31 @@ export const deteccionColisiones: CollisionDetection = (args) => {
   if (preguntas.length > 0) return preguntas;
   const secciones = pointerWithin(de("s:"));
   if (secciones.length > 0) return secciones;
-  return closestCenter(de("p:"));
+  // Teclado (sin puntero): preguntas, más las secciones sin preguntas a la
+  // vista (plegadas o vacías), para poder llevar una pregunta allí.
+  return closestCenter({
+    ...args,
+    droppableContainers: args.droppableContainers.filter(
+      (c) => String(c.id).startsWith("p:") || Boolean(c.data.current?.sinPreguntas),
+    ),
+  });
+};
+
+/**
+ * Coordenadas del teclado: al mover una sección solo se consideran otras
+ * secciones (si no, la flecha avanzaría pregunta por pregunta).
+ */
+export const coordenadasTeclado: KeyboardCoordinateGetter = (evento, args) => {
+  if (leer(args.active).tipo !== "s:") return sortableKeyboardCoordinates(evento, args);
+  const todos = args.context.droppableContainers;
+  const soloSecciones = {
+    get: (id: UniqueIdentifier) => todos.get(id),
+    getEnabled: () => todos.getEnabled().filter((c) => String(c.id).startsWith("s:")),
+  } as typeof todos;
+  return sortableKeyboardCoordinates(evento, {
+    ...args,
+    context: { ...args.context, droppableContainers: soloSecciones },
+  });
 };
 
 export const instrucciones: ScreenReaderInstructions = {

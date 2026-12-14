@@ -9,7 +9,7 @@ export interface InsigniaProps extends HTMLAttributes<HTMLSpanElement> {
 export function Insignia({ variante = "relleno", className = "", ...props }: InsigniaProps) {
   const estilo =
     variante === "relleno"
-      ? "bg-gris-claro text-texto-suave"
+      ? "border border-borde-suave bg-fondo-vista text-texto-suave" // 4.6:1 (sobre #F3F4F6 sería 4.4:1)
       : "border border-borde-suave bg-superficie text-texto-suave";
   return (
     <span

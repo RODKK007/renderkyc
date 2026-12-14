@@ -57,3 +57,27 @@ describe("resolverArrastre", () => {
     expect(resolverArrastre(f, idArrastre.seccion("s2"), idArrastre.pregunta("b"))).toBeNull();
   });
 });
+
+import { deteccionColisiones } from "@/components/editor/arrastre";
+import type { ClientRect } from "@dnd-kit/core";
+
+describe("deteccionColisiones con teclado (sin puntero)", () => {
+  const rect = (top: number): ClientRect => ({ top, left: 0, width: 300, height: 40, bottom: top + 40, right: 300 });
+  const contenedor = (id: string, data: Record<string, unknown> = {}) =>
+    ({ id, key: id, data: { current: data }, disabled: false, node: { current: null }, rect: { current: null } }) as never;
+
+  it("una pregunta puede llegar a una sección plegada o vacía", () => {
+    const droppableRects = new Map([
+      ["p:a", rect(0)],
+      ["s:s2", rect(200)],
+    ]);
+    const r = deteccionColisiones({
+      active: { id: "p:a", data: { current: {} }, rect: { current: { initial: null, translated: null } } },
+      collisionRect: rect(195),
+      droppableRects,
+      droppableContainers: [contenedor("p:a"), contenedor("s:s2", { sinPreguntas: true })],
+      pointerCoordinates: null,
+    } as never);
+    expect(r[0]?.id).toBe("s:s2");
+  });
+});

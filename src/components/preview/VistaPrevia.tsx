@@ -34,6 +34,9 @@ export function VistaPrevia({ formulario }: { formulario: Formulario }) {
           {ETIQUETAS_PERSONA[formulario.tipoPersona]} · Formulario de debida diligencia
         </p>
         <p className="text-sm text-texto-suave">
+          Vista previa en vivo: puedes probar las respuestas; no se guardan.
+        </p>
+        <p className="text-sm text-texto-suave">
           Los campos marcados con <span aria-hidden="true">*</span>
           <span className="sr-only">asterisco</span> son obligatorios.
         </p>

@@ -66,4 +66,9 @@ describe("VistaPrevia", () => {
     await userEvent.click(within(pep).getByRole("radio", { name: "No" }));
     expect(screen.queryByLabelText(/^Cargo público/)).not.toBeInTheDocument();
   });
+
+  it("explica que las respuestas de prueba no se guardan", () => {
+    renderizar();
+    expect(screen.getByText(/puedes probar las respuestas; no se guardan/)).toBeInTheDocument();
+  });
 });

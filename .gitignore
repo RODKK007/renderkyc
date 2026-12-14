@@ -1,0 +1,38 @@
+# Dependencias
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# Pruebas
+/coverage
+
+# Next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Producción
+/build
+
+# Variables de entorno: nunca subir valores reales.
+# Solo .env.example (con valores de ejemplo) va al repositorio.
+.env
+.env*.local
+!.env.example
+
+# Vercel
+.vercel
+
+# Registro de uso de IA (AI Development Log): se entrega aparte, no va al repo
+BITACORA.md
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+*.pem
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*

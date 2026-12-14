@@ -219,7 +219,7 @@ function TarjetaFormulario({
           {haceCuanto(f.actualizadoEn)}
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1 pt-3">
+      <div className="-mx-3 flex flex-wrap items-center justify-between gap-1 pt-3">
         <Link
           href={`/formularios/${f.id}`}
           aria-label={`Editar «${f.titulo}»`}
@@ -236,24 +236,26 @@ function TarjetaFormulario({
           <IconoOjo />
           Vista previa
         </Link>
-        <button
-          type="button"
-          aria-label={`Descargar «${f.titulo}»`}
-          title="Descargar"
-          onClick={() => setDescargando(true)}
-          className={accion}
-        >
-          <IconoDescarga />
-        </button>
-        <button
-          type="button"
-          aria-label={`Eliminar «${f.titulo}»`}
-          title="Eliminar"
-          onClick={alEliminar}
-          className={`${accion} text-peligro`}
-        >
-          <IconoPapelera />
-        </button>
+        <div className="flex items-center">
+          <button
+            type="button"
+            aria-label={`Descargar «${f.titulo}»`}
+            title="Descargar"
+            onClick={() => setDescargando(true)}
+            className={accion}
+          >
+            <IconoDescarga />
+          </button>
+          <button
+            type="button"
+            aria-label={`Eliminar «${f.titulo}»`}
+            title="Eliminar"
+            onClick={alEliminar}
+            className={`${accion} text-peligro`}
+          >
+            <IconoPapelera />
+          </button>
+        </div>
       </div>
       <DialogoDescarga
         abierto={descargando}

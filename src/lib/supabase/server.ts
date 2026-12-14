@@ -8,8 +8,10 @@ import { configSupabase } from "./config";
  * Route Handlers). Crear uno nuevo en cada petición; nunca compartirlo.
  */
 export async function crearClienteServidor() {
-  const { url, anonKey } = configSupabase();
+  // Leer las cookies primero: así Next sabe que esto depende de la petición
+  // y no intenta ejecutarlo durante el build.
   const almacen = await cookies();
+  const { url, anonKey } = configSupabase();
 
   return createServerClient(url, anonKey, {
     cookies: {

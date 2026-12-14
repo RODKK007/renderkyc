@@ -1,0 +1,65 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ListaFormularios } from "@/components/formularios/ListaFormularios";
+import { crearAlmacenNavegador } from "@/lib/almacen/formularios";
+import { crearFormularioJuridica } from "@/lib/template/default-kyc";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+beforeEach(() => {
+  localStorage.clear();
+  push.mockReset();
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("ListaFormularios", () => {
+  it("muestra un mensaje cuando no hay formularios", async () => {
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    expect(await screen.findByText("Todavía no tienes formularios")).toBeInTheDocument();
+  });
+
+  it("crea un formulario de persona natural, lo guarda y lo abre", async () => {
+    const almacen = crearAlmacenNavegador();
+    render(<ListaFormularios almacen={almacen} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Nuevo formulario: persona natural" }),
+    );
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [guardado] = await almacen.listar();
+    expect(guardado.tipoPersona).toBe("natural");
+    expect(push).toHaveBeenCalledWith(`/formularios/${guardado.id}`);
+  });
+
+  it("lista los formularios guardados con enlace para editar", async () => {
+    const almacen = crearAlmacenNavegador();
+    const f = crearFormularioJuridica();
+    await almacen.guardar(f);
+    render(<ListaFormularios almacen={almacen} />);
+    expect(await screen.findByRole("heading", { name: "KYC persona jurídica" })).toBeInTheDocument();
+    expect(screen.getByText(/Persona jurídica · Actualizado/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Editar «KYC persona jurídica»" })).toHaveAttribute(
+      "href",
+      `/formularios/${f.id}`,
+    );
+  });
+
+  it("elimina un formulario solo después de confirmar", async () => {
+    const almacen = crearAlmacenNavegador();
+    await almacen.guardar(crearFormularioJuridica());
+    render(<ListaFormularios almacen={almacen} />);
+    const eliminar = await screen.findByRole("button", {
+      name: "Eliminar «KYC persona jurídica»",
+    });
+
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    await userEvent.click(eliminar);
+    expect(await almacen.listar()).toHaveLength(1);
+
+    await userEvent.click(eliminar);
+    expect(await screen.findByText("Todavía no tienes formularios")).toBeInTheDocument();
+    expect(await almacen.listar()).toHaveLength(0);
+  });
+});

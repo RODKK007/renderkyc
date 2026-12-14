@@ -68,10 +68,28 @@ export function FormularioPregunta({
   );
   const [valor, setValor] = useState(inicial?.condicion?.valorEsperado ?? "");
   const [errores, setErrores] = useState<Record<string, string>>({});
+  // Cuenta los intentos de guardar con errores, para llevar la vista al
+  // primer campo con error cada vez (aunque el error sea el mismo).
+  const [intentosConError, setIntentosConError] = useState(0);
+  const refFormulario = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     refTexto.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (intentosConError === 0) return;
+    const campo = refFormulario.current?.querySelector<HTMLElement>("[aria-invalid=\"true\"]");
+    if (!campo) return;
+    // Un grupo de opciones no recibe el foco: se enfoca la opción elegida.
+    const destino =
+      campo.getAttribute("role") === "radiogroup"
+        ? (campo.querySelector<HTMLElement>("input:checked") ?? campo)
+        : campo;
+    const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    destino.scrollIntoView?.({ behavior: reducido ? "auto" : "smooth", block: "center" });
+    destino.focus({ preventScroll: true });
+  }, [intentosConError]);
 
   const origen = origenes.find((p) => p.id === origenId);
   const valores = origen ? valoresPosibles(origen) : [];
@@ -110,6 +128,7 @@ export function FormularioPregunta({
     // estaba abierto: se pide elegir otra en vez de guardar una condición rota.
     if (usaCondicion && !origen) {
       setErrores({ condicion: "La pregunta elegida ya no existe. Elige otra." });
+      setIntentosConError((n) => n + 1);
       if (origenes.length > 0) elegirOrigen(origenes[0].id);
       else setUsaCondicion(false);
       return;
@@ -117,6 +136,7 @@ export function FormularioPregunta({
     const resultado = esquemaPregunta.safeParse(armarPregunta());
     if (!resultado.success) {
       setErrores(erroresPorCampo(resultado.error));
+      setIntentosConError((n) => n + 1);
       return;
     }
     setErrores({});
@@ -125,6 +145,7 @@ export function FormularioPregunta({
 
   return (
     <form
+      ref={refFormulario}
       aria-label={inicial ? "Editar pregunta" : "Nueva pregunta"}
       noValidate
       onSubmit={enviar}
@@ -152,6 +173,7 @@ export function FormularioPregunta({
           role="radiogroup"
           aria-labelledby={`${idBase}-tipo`}
           aria-describedby={errores.formato ? `${idBase}-tipo-error` : undefined}
+          aria-invalid={errores.formato ? true : undefined}
           className="grid gap-3 sm:grid-cols-2"
         >
           {OPCIONES_TIPO.map((o) => (

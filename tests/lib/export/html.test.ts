@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
+import { generarHtml, nombreArchivo } from "@/lib/export/html";
+import type { Formulario } from "@/lib/template/schema";
+
+// Datos inventados, sin personas reales.
+const f: Formulario = {
+  id: "f1",
+  titulo: "KYC <prueba> & cía",
+  tipoPersona: "natural",
+  creadoEn: "2026-12-14T10:00:00.000Z",
+  actualizadoEn: "2026-12-14T10:00:00.000Z",
+  secciones: [
+    {
+      id: "s1",
+      titulo: "Datos personales",
+      preguntas: [
+        { id: "nombre", texto: "Nombre <script>alert(1)</script>", tipo: "texto_corto", obligatoria: true },
+        { id: "ingreso", texto: "Ingreso mensual", tipo: "texto_corto", formato: "moneda", obligatoria: false },
+        { id: "parte", texto: "Participación", tipo: "texto_corto", formato: "porcentaje", obligatoria: false },
+        { id: "dir", texto: "Dirección", tipo: "parrafo", obligatoria: true },
+        { id: "nac", texto: "Fecha de nacimiento", tipo: "fecha", obligatoria: true },
+        { id: "pais", texto: "País", tipo: "lista_opciones", listaPredefinida: "pais", permiteOtra: true, obligatoria: true },
+        { id: "color", texto: "Color", tipo: "lista_opciones", opciones: ["Rojo", "Azul"], obligatoria: false },
+      ],
+    },
+    {
+      id: "s2",
+      titulo: "PEP",
+      preguntas: [
+        { id: "pep", texto: "¿Es PEP?", tipo: "si_no", obligatoria: true },
+        { id: "cargo", texto: "Cargo", tipo: "texto_corto", obligatoria: true, condicion: { preguntaId: "pep", valorEsperado: "Sí" } },
+        { id: "inst", texto: "Institución", tipo: "texto_corto", obligatoria: false, condicion: { preguntaId: "cargo", valorEsperado: "x" } },
+      ],
+    },
+  ],
+};
+
+const abrir = (scripts = false) =>
+  new JSDOM(generarHtml(f), scripts ? { runScripts: "dangerously" } : {});
+
+describe("generarHtml", () => {
+  it("es un documento completo en español con el título escapado", () => {
+    const html = generarHtml(f);
+    expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
+    const { document } = abrir().window;
+    expect(document.documentElement.lang).toBe("es");
+    expect(document.title).toBe("KYC <prueba> & cía");
+    expect(document.querySelector("h1")?.textContent).toBe("KYC <prueba> & cía");
+  });
+
+  it("escapa el texto de las preguntas (no se inyecta código)", () => {
+    const { document } = abrir().window;
+    expect(document.querySelectorAll("script").length).toBe(1); // solo el script propio
+    expect(document.body.textContent).toContain("Nombre <script>alert(1)</script>");
+  });
+
+  it("numera las secciones y marca las obligatorias", () => {
+    const { document } = abrir().window;
+    const h2 = [...document.querySelectorAll("h2")].map((h) => h.textContent);
+    expect(h2).toEqual(["1. Datos personales", "2. PEP"]);
+    const nombre = document.getElementById("campo-nombre") as HTMLInputElement;
+    expect(nombre.required).toBe(true);
+    expect(document.querySelector('label[for="campo-nombre"]')?.textContent).toContain("*");
+  });
+
+  it("dibuja cada tipo de pregunta con su control", () => {
+    const { document } = abrir().window;
+    expect(document.querySelector("#campo-dir")?.tagName).toBe("TEXTAREA");
+    expect(document.querySelector<HTMLInputElement>("#campo-nac")?.type).toBe("date");
+    expect(document.querySelector("#campo-ingreso")?.closest(".pregunta")?.textContent).toContain("B/.");
+    expect(document.querySelector("#campo-parte")?.closest(".pregunta")?.textContent).toContain("%");
+    const radios = document.querySelectorAll<HTMLInputElement>('input[type="radio"][name="pep"]');
+    expect([...radios].map((r) => r.value)).toEqual(["Sí", "No"]);
+    const color = [...document.querySelectorAll("#campo-color option")].map((o) => o.textContent);
+    expect(color).toEqual(["Elige una opción", "Rojo", "Azul"]);
+  });
+
+  it("resuelve las listas preparadas y agrega «Otra, especifique» con su campo", () => {
+    const { document } = abrir().window;
+    const opciones = [...document.querySelectorAll("#campo-pais option")].map((o) => o.textContent);
+    expect(opciones).toContain("Panamá");
+    expect(opciones.at(-1)).toBe("Otra, especifique");
+    expect(document.getElementById("campo-pais-otra")).not.toBeNull();
+  });
+
+  it("las preguntas condicionales empiezan ocultas y aparecen con la respuesta (en cadena)", () => {
+    const { window } = abrir(true);
+    const { document } = window;
+    const bloque = (id: string) => document.getElementById(`campo-${id}`)!.closest<HTMLElement>(".pregunta")!;
+    expect(bloque("cargo").hidden).toBe(true);
+    expect(bloque("inst").hidden).toBe(true);
+
+    const si = document.querySelector<HTMLInputElement>('input[name="pep"][value="Sí"]')!;
+    si.checked = true;
+    si.dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(bloque("cargo").hidden).toBe(false);
+
+    const cargo = document.getElementById("campo-cargo") as HTMLInputElement;
+    cargo.value = "x";
+    cargo.dispatchEvent(new window.Event("input", { bubbles: true }));
+    expect(bloque("inst").hidden).toBe(false);
+
+    const no = document.querySelector<HTMLInputElement>('input[name="pep"][value="No"]')!;
+    no.checked = true;
+    no.dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(bloque("cargo").hidden).toBe(true);
+    expect(bloque("inst").hidden).toBe(true); // se oculta en cadena
+    // Un campo oculto no se exige.
+    expect(cargo.required).toBe(false);
+  });
+
+  it("el campo «Otra» aparece solo al elegir esa opción", () => {
+    const { window } = abrir(true);
+    const { document } = window;
+    const otra = document.getElementById("campo-pais-otra")!.closest<HTMLElement>(".otra")!;
+    expect(otra.hidden).toBe(true);
+    const pais = document.getElementById("campo-pais") as HTMLSelectElement;
+    pais.value = "Otra, especifique";
+    pais.dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(otra.hidden).toBe(false);
+  });
+
+  it("tiene un botón para imprimir que no sale en la impresión", () => {
+    const { document } = abrir().window;
+    const boton = [...document.querySelectorAll("button")].find((b) => b.textContent === "Imprimir");
+    expect(boton?.classList.contains("no-imprimir")).toBe(true);
+    expect(generarHtml(f)).toContain("@media print");
+  });
+});
+
+describe("nombreArchivo", () => {
+  it("convierte el título en un nombre de archivo simple", () => {
+    expect(nombreArchivo("KYC persona natural - dic 2026", "html")).toBe("kyc-persona-natural-dic-2026.html");
+    expect(nombreArchivo("Señor ¿Árbol?", "html")).toBe("senor-arbol.html");
+    expect(nombreArchivo("  ", "html")).toBe("formulario.html");
+  });
+});

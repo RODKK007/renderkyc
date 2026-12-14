@@ -11,7 +11,7 @@ interface Props {
 // El id llega con la petición: se lee dentro de Suspense (cacheComponents).
 export default function PaginaEditor({ params }: Props) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-6 py-8">
+    <main className="flex w-full flex-1 flex-col">
       <Suspense fallback={<p className="text-base text-texto-suave">Cargando formulario…</p>}>
         <Editor params={params} />
       </Suspense>

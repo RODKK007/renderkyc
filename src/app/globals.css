@@ -3,37 +3,44 @@
 /* Modo claro fijo: la app no tiene modo oscuro (ver CLAUDE.md). */
 :root {
   color-scheme: light;
-  --background: #f5f6f8;
-  --foreground: #1a1a1a;
+  --background: #ffffff;
+  --foreground: #16181c;
 }
 
 /*
- * Colores y tipografía compartidos por todos los módulos.
- * Contrastes sobre blanco (WCAG): texto 17:1, texto-suave 7.5:1,
- * primario 11:1, peligro 6.5:1, borde 4:1 (mínimo 3:1 para controles).
+ * Paleta monocromática del diseño de referencia (CLAUDE.md, "Diseño visual"),
+ * con el ajuste de contraste sobre blanco: texto 17.8:1, texto-suave 4.8:1,
+ * borde de controles 3.3:1 (mínimo 3:1). Sin color de acento: el rojo de
+ * "peligro" se usa solo para errores y para eliminar.
  */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
   --color-superficie: #ffffff;
-  --color-texto: #1a1a1a;
-  --color-texto-suave: #4a5563;
-  --color-borde: #767f8f;
-  --color-borde-suave: #d5d9e0;
+  --color-texto: #16181c;
+  --color-texto-suave: #6b7280;
+  /* Solo decorativo (3.3:1 y 2.6:1): nunca para texto que haya que leer. */
+  --color-decorativo: #8a8f98;
+  --color-decorativo-suave: #9ca0a6;
 
-  --color-primario: #1d3a6b;
-  --color-primario-hover: #142a4f;
-  --color-primario-claro: #e8eef8;
+  --color-borde: #8a8f98; /* campos, casillas, toggles, botón secundario */
+  --color-borde-medio: #d9d9d9; /* tarjetas */
+  --color-borde-suave: #e5e7eb; /* separadores */
+
+  --color-primario: #16181c;
+  --color-primario-hover: #2f3238;
+  --color-primario-claro: #f3f4f6;
+  --color-gris-claro: #f3f4f6;
+  --color-fondo-vista: #fafafa;
 
   --color-peligro: #b42318;
   --color-peligro-hover: #8f1c13;
   --color-peligro-claro: #fdecea;
 
-  --color-foco: #2563eb;
+  --color-foco: #16181c;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
 }
 
 html {

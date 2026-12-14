@@ -35,3 +35,32 @@ export function describirPregunta(p: Pregunta): string {
   }
   return partes.join(" · ");
 }
+
+/**
+ * Opciones de "Tipo de pregunta" que ve el usuario (8, como en el diseño de
+ * referencia). En el modelo siguen siendo los 5 tipos base: numérico, moneda
+ * y porcentaje son "texto_corto" con `formato` (ver CLAUDE.md).
+ */
+export interface OpcionTipo {
+  clave: string;
+  etiqueta: string;
+  tipo: TipoPregunta;
+  formato?: FormatoTexto;
+}
+
+export const OPCIONES_TIPO: readonly OpcionTipo[] = [
+  { clave: "texto_corto", etiqueta: "Texto corto", tipo: "texto_corto" },
+  { clave: "parrafo", etiqueta: "Párrafo", tipo: "parrafo" },
+  { clave: "numerico", etiqueta: "Numérico", tipo: "texto_corto", formato: "numerico" },
+  { clave: "moneda", etiqueta: "Moneda", tipo: "texto_corto", formato: "moneda" },
+  { clave: "porcentaje", etiqueta: "Porcentaje", tipo: "texto_corto", formato: "porcentaje" },
+  { clave: "fecha", etiqueta: "Fecha", tipo: "fecha" },
+  { clave: "si_no", etiqueta: "Sí o no", tipo: "si_no" },
+  { clave: "lista_opciones", etiqueta: "Lista de opciones", tipo: "lista_opciones" },
+];
+
+/** Opción que corresponde a un tipo (y formato) guardado. */
+export function opcionDePregunta(tipo: TipoPregunta, formato: FormatoTexto | undefined): OpcionTipo {
+  const f = tipo === "texto_corto" ? formato : undefined;
+  return OPCIONES_TIPO.find((o) => o.tipo === tipo && o.formato === f) ?? OPCIONES_TIPO[0];
+}

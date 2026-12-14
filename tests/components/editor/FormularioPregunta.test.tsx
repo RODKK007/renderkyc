@@ -33,7 +33,7 @@ describe("FormularioPregunta", () => {
   it("guarda una pregunta de texto corto con formato moneda", async () => {
     const { alGuardar } = renderizar();
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Ingreso mensual");
-    await userEvent.selectOptions(screen.getByLabelText("Formato"), "moneda");
+    await userEvent.click(screen.getByRole("radio", { name: "Moneda" }));
     await guardar();
     expect(alGuardar).toHaveBeenCalledWith({
       id: "nueva",
@@ -44,10 +44,16 @@ describe("FormularioPregunta", () => {
     });
   });
 
-  it("muestra el formato solo para texto corto", async () => {
+  it("ofrece los 8 tipos como opciones de un solo grupo", () => {
     renderizar();
-    await userEvent.selectOptions(screen.getByLabelText("Tipo de respuesta"), "fecha");
-    expect(screen.queryByLabelText("Formato")).not.toBeInTheDocument();
+    const grupo = screen.getByRole("radiogroup", { name: "Tipo de pregunta" });
+    expect(grupo.querySelectorAll("input[type=radio]")).toHaveLength(8);
+    expect(screen.getByRole("radio", { name: "Texto corto" })).toBeChecked();
+  });
+
+  it("al editar una pregunta de porcentaje marca «Porcentaje»", () => {
+    renderizar({ inicial: { id: "x", texto: "x", tipo: "texto_corto", formato: "porcentaje", obligatoria: true } });
+    expect(screen.getByRole("radio", { name: "Porcentaje" })).toBeChecked();
   });
 
   it("no guarda sin texto y muestra el error junto al campo", async () => {
@@ -62,14 +68,14 @@ describe("FormularioPregunta", () => {
   it("guarda una lista con opciones propias (una por línea) y «Otra, especifique»", async () => {
     const { alGuardar } = renderizar();
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Estado civil");
-    await userEvent.selectOptions(screen.getByLabelText("Tipo de respuesta"), "lista_opciones");
+    await userEvent.click(screen.getByRole("radio", { name: "Lista de opciones" }));
     await userEvent.click(screen.getByRole("radio", { name: "Escribir mis propias opciones" }));
     await userEvent.type(
       screen.getByLabelText("Opciones"),
       " Soltero{Enter}{Enter}Casado {Enter}",
     );
     await userEvent.click(screen.getByRole("checkbox", { name: /Otra, especifique/ }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Respuesta obligatoria" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Obligatoria" }));
     await guardar();
     expect(alGuardar).toHaveBeenCalledWith({
       id: "nueva",
@@ -84,7 +90,7 @@ describe("FormularioPregunta", () => {
   it("exige al menos 2 opciones en una lista propia", async () => {
     const { alGuardar } = renderizar();
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Estado civil");
-    await userEvent.selectOptions(screen.getByLabelText("Tipo de respuesta"), "lista_opciones");
+    await userEvent.click(screen.getByRole("radio", { name: "Lista de opciones" }));
     await userEvent.click(screen.getByRole("radio", { name: "Escribir mis propias opciones" }));
     await userEvent.type(screen.getByLabelText("Opciones"), "Soltero");
     await guardar();
@@ -95,7 +101,7 @@ describe("FormularioPregunta", () => {
   it("guarda una lista ya preparada sin copiar sus opciones", async () => {
     const { alGuardar } = renderizar();
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "País de nacimiento");
-    await userEvent.selectOptions(screen.getByLabelText("Tipo de respuesta"), "lista_opciones");
+    await userEvent.click(screen.getByRole("radio", { name: "Lista de opciones" }));
     await userEvent.click(screen.getByRole("radio", { name: "Usar una lista ya preparada" }));
     await userEvent.selectOptions(screen.getByLabelText("Lista"), "pais");
     await guardar();
@@ -110,15 +116,15 @@ describe("FormularioPregunta", () => {
 
   it("no ofrece condición si no hay preguntas anteriores de Sí/No o lista", () => {
     renderizar();
-    expect(screen.getByRole("checkbox", { name: /Mostrar esta pregunta solo si/ })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Mostrar solo si…" })).toBeDisabled();
   });
 
   it("guarda una condición sobre una pregunta anterior", async () => {
     const { alGuardar } = renderizar({ origenes: [pep] });
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Cargo");
-    await userEvent.click(screen.getByRole("checkbox", { name: /Mostrar esta pregunta solo si/ }));
+    await userEvent.click(screen.getByRole("switch", { name: "Mostrar solo si…" }));
     expect(screen.getByLabelText("Depende de la pregunta")).toHaveDisplayValue("¿Es PEP?");
-    await userEvent.selectOptions(screen.getByLabelText("Cuando la respuesta sea"), "Sí");
+    await userEvent.selectOptions(screen.getByLabelText("Respuesta esperada"), "Sí");
     await guardar();
     expect(alGuardar.mock.calls[0][0].condicion).toEqual({
       preguntaId: "pep",
@@ -137,7 +143,7 @@ describe("FormularioPregunta", () => {
     const { alGuardar, alCancelar } = renderizar({ inicial, origenes: [pep] });
     expect(screen.getByRole("form", { name: "Editar pregunta" })).toBeInTheDocument();
     expect(screen.getByLabelText("Texto de la pregunta")).toHaveValue("Cargo");
-    expect(screen.getByLabelText("Cuando la respuesta sea")).toHaveDisplayValue("No");
+    expect(screen.getByLabelText("Respuesta esperada")).toHaveDisplayValue("No");
 
     await guardar();
     expect(alGuardar).toHaveBeenCalledWith(inicial);
@@ -160,7 +166,7 @@ describe("FormularioPregunta con preguntas que cambian", () => {
     const props = { alGuardar, alCancelar: vi.fn(), generarId: () => "nueva" };
     const { rerender } = render(<FormularioPregunta origenes={[pep, otra]} {...props} />);
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Cargo");
-    await userEvent.click(screen.getByRole("checkbox", { name: /Mostrar esta pregunta solo si/ }));
+    await userEvent.click(screen.getByRole("switch", { name: "Mostrar solo si…" }));
 
     rerender(<FormularioPregunta origenes={[otra]} {...props} />);
     await userEvent.click(screen.getByRole("button", { name: "Guardar pregunta" }));

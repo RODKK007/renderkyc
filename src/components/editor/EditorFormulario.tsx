@@ -1,25 +1,75 @@
 "use client";
 
+import {
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import Link from "next/link";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
-import { Button } from "@/components/ui";
+import {
+  Button,
+  Dialogo,
+  IconoLapiz,
+  IconoMas,
+  Insignia,
+} from "@/components/ui";
 import { generarId } from "@/lib/id";
-import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
+import {
+  almacenNavegador,
+  type AlmacenFormularios,
+} from "@/lib/almacen/formularios";
+import { origenesPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
-import type { Formulario } from "@/lib/template/schema";
+import type { Formulario, Pregunta } from "@/lib/template/schema";
 import { CampoNombre } from "./CampoNombre";
-import { EditorSeccion, type AccionesSeccion, type Edicion } from "./EditorSeccion";
+import {
+  anuncios,
+  coordenadasTeclado,
+  focoTrasSoltar,
+  deteccionColisiones,
+  idArrastre,
+  instrucciones,
+  nombreArrastre,
+  resolverArrastre,
+} from "./arrastre";
+import { BotonAgregar, BotonIcono } from "./botones";
+import {
+  EditorSeccion,
+  type AccionesSeccion,
+  type Edicion,
+} from "./EditorSeccion";
+import { FormularioPregunta } from "./FormularioPregunta";
 import { estadoInicial, reducirEditor } from "./estado";
 import { idBoton } from "./TarjetaPregunta";
+import { Divisor } from "./Divisor";
+
+// Ancho del panel de secciones (px), ajustable con el divisor.
+const ANCHO_PANEL = { inicial: 544, min: 360, max: 960 };
 
 const ESPERA_GUARDADO_MS = 500;
 const RENOMBRAR_FORMULARIO = "formulario";
 const ID_AVISO = "aviso-editor";
 
 const enlaceVolver =
-  "inline-flex min-h-11 items-center text-base font-semibold text-primario underline " +
+  "inline-flex min-h-11 items-center text-base font-semibold text-texto underline " +
   "underline-offset-4 hover:text-primario-hover " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco";
 
@@ -28,17 +78,28 @@ export interface EditorFormularioProps {
   almacen?: AlmacenFormularios;
 }
 
-export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFormularioProps) {
+export function EditorFormulario({
+  id,
+  almacen = almacenNavegador(),
+}: EditorFormularioProps) {
   const [estado, dispatch] = useReducer(reducirEditor, estadoInicial);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   /** Id de la sección (o "formulario") cuyo nombre se está cambiando. */
   const [renombrando, setRenombrando] = useState<string | null>(null);
+  const [anchoPanel, setAnchoPanel] = useState(ANCHO_PANEL.inicial);
+  /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
+  const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
   // Foco a mover después del próximo render (al cerrar un formulario o mover algo).
-  const focoPendiente = useRef<string | null>(null);
+  // Se da una lista: el primero que exista y no esté deshabilitado (p. ej. si
+  // «Subir» quedó deshabilitado porque el elemento ya es el primero).
+  const focoPendiente = useRef<string[] | null>(null);
   useEffect(() => {
     if (focoPendiente.current) {
-      document.getElementById(focoPendiente.current)?.focus();
+      const destino = focoPendiente.current
+        .map((id) => document.getElementById(id))
+        .find((el) => el && !(el as HTMLButtonElement).disabled);
+      destino?.focus();
       focoPendiente.current = null;
     }
   });
@@ -65,7 +126,9 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   }, [almacen, id]);
 
   // Guardado automático: espera una pausa corta después del último cambio.
-  const porGuardar = useRef<{ formulario: Formulario; version: number } | null>(null);
+  const porGuardar = useRef<{ formulario: Formulario; version: number } | null>(
+    null,
+  );
   const guardar = useCallback(() => {
     const pendiente = porGuardar.current;
     if (!pendiente) return;
@@ -78,7 +141,10 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
 
   useEffect(() => {
     if (!estado.formulario || estado.version === estado.versionGuardada) return;
-    porGuardar.current = { formulario: estado.formulario, version: estado.version };
+    porGuardar.current = {
+      formulario: estado.formulario,
+      version: estado.version,
+    };
     const espera = setTimeout(guardar, ESPERA_GUARDADO_MS);
     return () => clearTimeout(espera);
   }, [estado.formulario, estado.version, estado.versionGuardada, guardar]);
@@ -95,9 +161,13 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   const cambiar = (cambio: (f: Formulario) => Formulario | op.Resultado) =>
     dispatch({ tipo: "cambiar", cambio });
 
-  const enfocar = (idElemento: string) => {
-    focoPendiente.current = idElemento;
+  const enfocar = (...ids: string[]) => {
+    focoPendiente.current = ids;
   };
+  const flechas = (direccion: op.Direccion, id: string) =>
+    direccion === "arriba"
+      ? [idBoton("subir", id), idBoton("bajar", id)]
+      : [idBoton("bajar", id), idBoton("subir", id)];
 
   const acciones: AccionesSeccion = {
     empezarRenombrar: (seccionId) => {
@@ -105,18 +175,24 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
       setRenombrando(seccionId);
     },
     terminarRenombrar: (seccionId, nombre) => {
-      if (nombre !== undefined) cambiar((f) => op.renombrarSeccion(f, seccionId, nombre));
+      if (nombre !== undefined)
+        cambiar((f) => op.renombrarSeccion(f, seccionId, nombre));
       setRenombrando(null);
       enfocar(idBoton("nombre", seccionId));
     },
     moverSeccion: (seccionId, direccion) => {
       cambiar((f) => op.moverSeccion(f, seccionId, direccion));
-      enfocar(idBoton(direccion === "arriba" ? "subir" : "bajar", seccionId));
+      enfocar(...flechas(direccion, seccionId), idBoton("plegar", seccionId));
     },
     eliminarSeccion: (seccion) => {
       const n = seccion.preguntas.length;
-      const detalle = n === 1 ? " y su pregunta" : n > 1 ? ` y sus ${n} preguntas` : "";
-      if (!window.confirm(`¿Eliminar la sección «${seccion.titulo}»${detalle}? No se puede deshacer.`)) {
+      const detalle =
+        n === 1 ? " y su pregunta" : n > 1 ? ` y sus ${n} preguntas` : "";
+      if (
+        !window.confirm(
+          `¿Eliminar la sección «${seccion.titulo}»${detalle}? No se puede deshacer.`,
+        )
+      ) {
         return;
       }
       cambiar((f) => op.eliminarSeccion(f, seccion.id));
@@ -130,24 +206,22 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
       setRenombrando(null);
       setEdicion({ tipo: "editar", preguntaId });
     },
-    cerrarEdicion: (focoEn) => {
-      setEdicion(null);
-      enfocar(focoEn);
-    },
-    guardarPregunta: (seccionId, pregunta, esNueva) => {
-      cambiar((f) =>
-        esNueva ? op.agregarPregunta(f, seccionId, pregunta) : op.actualizarPregunta(f, pregunta),
-      );
-      setEdicion(null);
-      enfocar(idBoton("editar", pregunta.id));
-    },
     moverPregunta: (pregunta, direccion) => {
       cambiar((f) => op.moverPregunta(f, pregunta.id, direccion));
-      enfocar(idBoton(direccion === "arriba" ? "subir" : "bajar", pregunta.id));
+      enfocar(
+        ...flechas(direccion, pregunta.id),
+        idBoton("editar", pregunta.id),
+      );
     },
     eliminarPregunta: (pregunta) => {
-      if (!window.confirm(`¿Eliminar la pregunta «${pregunta.texto}»? No se puede deshacer.`)) return;
-      if (edicion?.tipo === "editar" && edicion.preguntaId === pregunta.id) setEdicion(null);
+      if (
+        !window.confirm(
+          `¿Eliminar la pregunta «${pregunta.texto}»? No se puede deshacer.`,
+        )
+      )
+        return;
+      if (edicion?.tipo === "editar" && edicion.preguntaId === pregunta.id)
+        setEdicion(null);
       const seccion = estado.formulario?.secciones.find((s) =>
         s.preguntas.some((p) => p.id === pregunta.id),
       );
@@ -157,22 +231,63 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
   };
 
+  function guardarPregunta(
+    seccionId: string,
+    pregunta: Pregunta,
+    esNueva: boolean,
+  ) {
+    cambiar((f) =>
+      esNueva
+        ? op.agregarPregunta(f, seccionId, pregunta)
+        : op.actualizarPregunta(f, pregunta),
+    );
+    setEdicion(null);
+    enfocar(idBoton("editar", pregunta.id));
+  }
+
+  // Arrastrar y soltar (mouse, toque y teclado). Una distancia mínima evita
+  // que un clic en el asa cuente como arrastre.
+  const sensores = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: coordenadasTeclado }),
+  );
+
+  function soltar({ active, over }: DragEndEvent) {
+    const actual = estado.formulario;
+    if (!actual) return;
+    const resultado = resolverArrastre(actual, active.id, over?.id);
+    // Sin cambio y sin aviso (soltó en el mismo lugar): no hay nada que guardar.
+    if (resultado && (resultado.formulario !== actual || resultado.aviso)) {
+      cambiar(() => resultado);
+      // Si el elemento quedó en una sección plegada, su asa desaparece.
+      enfocar(...focoTrasSoltar(resultado.formulario, active.id));
+    }
+  }
+
   function agregarSeccion() {
     const nuevaId = generarId();
+    setNuevas((n) => new Set(n).add(nuevaId));
     cambiar((f) => op.agregarSeccion(f, nuevaId));
     setEdicion(null);
     setRenombrando(nuevaId);
   }
 
   if (!estado.cargado) {
-    return <p className="text-base text-texto-suave">Cargando formulario…</p>;
+    return (
+      <p className="p-6 text-base text-texto-suave">Cargando formulario…</p>
+    );
   }
 
   const formulario = estado.formulario;
   if (!formulario) {
     return (
-      <div className="flex flex-col items-start gap-4">
-        <h1 className="text-3xl font-bold text-texto">No encontramos este formulario</h1>
+      <div className="flex flex-col items-start gap-4 p-6">
+        <h1 className="text-3xl font-bold text-texto">
+          No encontramos este formulario
+        </h1>
         <p className="text-base text-texto-suave">
           Puede que se haya eliminado o que se haya creado en otro navegador.
         </p>
@@ -189,122 +304,200 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
       ? "Guardando…"
       : estado.version > 0
         ? "Cambios guardados"
-        : "Los cambios se guardan solos.";
+        : "Guardado automáticamente";
+
+  // Datos de la ventana de la pregunta (nueva o en edición).
+  const seccionEdicion =
+    edicion &&
+    formulario.secciones.find((s) =>
+      edicion.tipo === "nueva"
+        ? s.id === edicion.seccionId
+        : s.preguntas.some((p) => p.id === edicion.preguntaId),
+    );
+  const preguntaEdicion =
+    edicion?.tipo === "editar"
+      ? seccionEdicion?.preguntas.find((p) => p.id === edicion.preguntaId)
+      : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <Link href="/formularios" className={`${enlaceVolver} self-start`}>
-          ← Volver a mis formularios
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold text-texto">{formulario.titulo}</h1>
-          <Button
+    <div className="flex flex-1 flex-col">
+      <header className="sticky top-0 z-10 border-b border-borde-suave bg-superficie">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
+          <Link
+            href="/formularios"
+            className="rounded text-xl font-bold text-texto focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foco"
+          >
+            RenderKYC
+            <span className="sr-only">: volver a mis formularios</span>
+          </Link>
+          <span aria-hidden="true" className="text-xl text-decorativo-suave">
+            /
+          </span>
+          <h1 className="min-w-0 text-lg font-semibold text-texto">
+            {formulario.titulo}
+          </h1>
+          <BotonIcono
             id={idBoton("nombre", RENOMBRAR_FORMULARIO)}
-            variante="secundario"
-            className="px-3"
             aria-label="Cambiar nombre del formulario"
             onClick={() => {
               setEdicion(null);
               setRenombrando(RENOMBRAR_FORMULARIO);
             }}
           >
-            Cambiar nombre
-          </Button>
-        </div>
-        {renombrando === RENOMBRAR_FORMULARIO && (
-          <CampoNombre
-            label="Nombre del formulario"
-            inicial={formulario.titulo}
-            mensajeVacio="Escribe el nombre del formulario."
-            alGuardar={(n) => {
-              cambiar((f) => op.renombrarFormulario(f, n));
-              setRenombrando(null);
-              enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
-            }}
-            alCancelar={() => {
-              setRenombrando(null);
-              enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
-            }}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <p className="text-base font-semibold text-texto-suave">
-            {ETIQUETAS_PERSONA[formulario.tipoPersona]}
-          </p>
+            <IconoLapiz />
+          </BotonIcono>
+          <Insignia>{ETIQUETAS_PERSONA[formulario.tipoPersona]}</Insignia>
           <p
             role="status"
-            className={`text-base ${estado.errorGuardado ? "font-semibold text-peligro" : "text-texto-suave"}`}
+            className={
+              "rounded-full px-3 py-0.5 text-sm " +
+              (estado.errorGuardado
+                ? "border border-peligro bg-peligro-claro font-semibold text-peligro"
+                : "border border-borde-suave bg-fondo-vista text-texto-suave")
+            }
           >
             {textoEstado}
           </p>
         </div>
+        {renombrando === RENOMBRAR_FORMULARIO && (
+          <div className="px-6 pb-4">
+            <CampoNombre
+              label="Nombre del formulario"
+              inicial={formulario.titulo}
+              mensajeVacio="Escribe el nombre del formulario."
+              alGuardar={(n) => {
+                cambiar((f) => op.renombrarFormulario(f, n));
+                setRenombrando(null);
+                enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
+              }}
+              alCancelar={() => {
+                setRenombrando(null);
+                enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
+              }}
+            />
+          </div>
+        )}
+        {estado.aviso && (
+          <div className="px-6 pb-4">
+            <div
+              id={ID_AVISO}
+              role="alert"
+              tabIndex={-1}
+              className={
+                "flex flex-wrap items-center justify-between gap-3 rounded-lg border " +
+                "border-peligro bg-peligro-claro p-4 " +
+                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+              }
+            >
+              <p className="text-base font-medium text-texto">{estado.aviso}</p>
+              <Button
+                variante="secundario"
+                onClick={() => {
+                  dispatch({ tipo: "cerrar_aviso" });
+                  enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
+                }}
+              >
+                Entendido
+              </Button>
+            </div>
+          </div>
+        )}
       </header>
 
-      {estado.aviso && (
-        <div
-          id={ID_AVISO}
-          role="alert"
-          tabIndex={-1}
-          className={
-            "flex scroll-mt-6 flex-wrap items-center justify-between gap-3 rounded-lg border-2 " +
-            "border-peligro bg-peligro-claro p-4 " +
-            "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
-          }
+      <div
+        className="grid flex-1 lg:grid-cols-[min(var(--ancho-panel),60vw)_auto_1fr]"
+        style={{ "--ancho-panel": `${anchoPanel}px` } as CSSProperties}
+      >
+        <section
+          aria-label="Secciones y preguntas"
+          className="flex min-w-0 flex-col gap-3 p-6"
         >
-          <p className="text-base font-medium text-texto">{estado.aviso}</p>
-          <Button
-            variante="secundario"
-            onClick={() => {
-              dispatch({ tipo: "cerrar_aviso" });
-              enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
-            }}
-          >
-            Entendido
-          </Button>
-        </div>
-      )}
-
-      <div className="grid items-start gap-8 lg:grid-cols-2">
-        <section aria-label="Secciones y preguntas" className="flex flex-col gap-5">
           {formulario.secciones.length === 0 && (
             <p className="text-base text-texto-suave">
               El formulario no tiene secciones. Agrega la primera.
             </p>
           )}
-          {formulario.secciones.map((seccion, i) => (
-            <EditorSeccion
-              key={seccion.id}
-              formulario={formulario}
-              seccion={seccion}
-              indice={i}
-              edicion={edicion}
-              renombrando={renombrando === seccion.id}
-              acciones={acciones}
-            />
-          ))}
-          <div>
-            <Button id="btn-agregar-seccion" onClick={agregarSeccion}>
-              <span aria-hidden="true">+</span> Agregar sección
-            </Button>
-          </div>
+          <DndContext
+            sensors={sensores}
+            collisionDetection={deteccionColisiones}
+            onDragEnd={soltar}
+            accessibility={{
+              screenReaderInstructions: instrucciones,
+              announcements: anuncios((id) => nombreArrastre(formulario, id)),
+            }}
+          >
+            <SortableContext
+              items={formulario.secciones.map((s) => idArrastre.seccion(s.id))}
+              strategy={verticalListSortingStrategy}
+            >
+              {formulario.secciones.map((seccion, i) => (
+                <EditorSeccion
+                  key={seccion.id}
+                  formulario={formulario}
+                  seccion={seccion}
+                  indice={i}
+                  renombrando={renombrando === seccion.id}
+                  abiertaInicial={i === 0 || nuevas.has(seccion.id)}
+                  acciones={acciones}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
+          <BotonAgregar id="btn-agregar-seccion" onClick={agregarSeccion}>
+            <IconoMas />
+            Agregar sección
+          </BotonAgregar>
         </section>
+
+        <Divisor
+          ancho={anchoPanel}
+          min={ANCHO_PANEL.min}
+          max={ANCHO_PANEL.max}
+          alCambiar={setAnchoPanel}
+        />
 
         <section
           aria-label="Vista previa"
           tabIndex={0}
           className={
-            "flex flex-col gap-3 rounded-xl lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto " +
-            "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            "bg-fondo-vista p-6 lg:p-12 " +
+            "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foco"
           }
         >
-          <p className="text-base text-texto-suave">
-            <strong className="text-texto">Vista previa.</strong> Así se verá el formulario.
-            Puedes probar las respuestas; no se guardan.
-          </p>
-          <VistaPrevia formulario={formulario} />
+          {/* Fija al costado (con su propio desplazamiento) mientras se edita. */}
+          <div className="mx-auto max-w-3xl lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            <VistaPrevia formulario={formulario} />
+          </div>
         </section>
       </div>
+
+      <Dialogo
+        abierto={Boolean(seccionEdicion)}
+        titulo={
+          edicion?.tipo === "editar" ? "Editar pregunta" : "Nueva pregunta"
+        }
+        subtitulo={
+          seccionEdicion ? `Sección: ${seccionEdicion.titulo}` : undefined
+        }
+        alCerrar={() => setEdicion(null)}
+      >
+        {seccionEdicion && (
+          <FormularioPregunta
+            key={preguntaEdicion?.id ?? "nueva"}
+            inicial={preguntaEdicion}
+            origenes={origenesPosibles(
+              formulario,
+              preguntaEdicion
+                ? { preguntaId: preguntaEdicion.id }
+                : { seccionId: seccionEdicion.id },
+            )}
+            alGuardar={(p) =>
+              guardarPregunta(seccionEdicion.id, p, !preguntaEdicion)
+            }
+            alCancelar={() => setEdicion(null)}
+          />
+        )}
+      </Dialogo>
     </div>
   );
 }

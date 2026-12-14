@@ -2,18 +2,44 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Button, Card, clasesBoton } from "@/components/ui";
+import { useEffect, useId, useState } from "react";
+import {
+  Button,
+  Dialogo,
+  IconoLapiz,
+  IconoMas,
+  IconoOjo,
+  IconoPapelera,
+  Insignia,
+} from "@/components/ui";
 import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
 import { crearFormulario } from "@/lib/template/default-kyc";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, TipoPersona } from "@/lib/template/schema";
+import { haceCuanto } from "@/lib/tiempo";
 
-const formatoFecha = new Intl.DateTimeFormat("es-PA", { dateStyle: "long", timeStyle: "short" });
+const accion =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-base text-texto " +
+  "hover:bg-gris-claro " +
+  "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco";
+
+const TIPOS: { tipo: TipoPersona; descripcion: string }[] = [
+  {
+    tipo: "natural",
+    descripcion:
+      "Plantilla base de 6 secciones: datos personales, actividad económica, perfil financiero, PEP, perfil del inversionista y declaración.",
+  },
+  {
+    tipo: "juridica",
+    descripcion:
+      "Plantilla mínima con datos de la empresa, representante legal y declaración, para completar.",
+  },
+];
 
 export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: AlmacenFormularios }) {
   const router = useRouter();
   const [formularios, setFormularios] = useState<Formulario[] | null>(null);
+  const [eligiendo, setEligiendo] = useState(false);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -36,6 +62,7 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
       await almacen.guardar(nuevo);
       router.push(`/formularios/${nuevo.id}`);
     } catch {
+      setEligiendo(false);
       setError("No se pudo crear el formulario. Inténtalo de nuevo.");
       setCreando(false);
     }
@@ -53,68 +80,145 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-3">
-          <Button disabled={creando} onClick={() => crear("natural")}>
-            Nuevo formulario: persona natural
-          </Button>
-          <Button variante="secundario" disabled={creando} onClick={() => crear("juridica")}>
-            Nuevo formulario: persona jurídica
-          </Button>
-        </div>
-        <p className="text-sm text-texto-suave">
-          Cada formulario nuevo parte de una plantilla base que puedes cambiar. Por ahora los
-          formularios se guardan solo en este navegador.
-        </p>
-        {error && (
-          <p role="alert" className="text-base font-medium text-peligro">
-            {error}
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-start justify-between gap-6">
+        <div className="flex max-w-2xl flex-col gap-1">
+          <h1 className="text-3xl font-bold text-texto">Mis formularios</h1>
+          <p className="text-lg text-texto-suave">
+            Formularios KYC para personas naturales y jurídicas
           </p>
-        )}
+          <p className="mt-4 text-base text-texto-suave">
+            Si es tu primera vez usando RenderKYC, crea tu primer formulario para empezar a
+            recopilar información de tus clientes. Por ahora los formularios se guardan solo en
+            este navegador.
+          </p>
+        </div>
+        <Button onClick={() => setEligiendo(true)}>
+          <IconoMas />
+          Crear nuevo formulario
+        </Button>
       </div>
+
+      {error && (
+        <p role="alert" className="text-base font-medium text-peligro">
+          {error}
+        </p>
+      )}
 
       {formularios === null ? (
         <p className="text-base text-texto-suave">Cargando formularios…</p>
       ) : formularios.length === 0 ? (
-        <Card titulo="Todavía no tienes formularios">
-          <p className="text-base text-texto-suave">
-            Crea el primero con uno de los botones de arriba.
+        <section className="rounded-[10px] border border-dashed border-borde-medio p-8 text-center">
+          <h2 className="text-xl font-semibold text-texto">Todavía no tienes formularios</h2>
+          <p className="mt-1 text-base text-texto-suave">
+            Usa «Crear nuevo formulario» para empezar desde una plantilla base.
           </p>
-        </Card>
+        </section>
       ) : (
-        <ul aria-label="Formularios guardados" className="flex flex-col gap-3">
+        <ul
+          aria-label="Formularios guardados"
+          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        >
           {formularios.map((f) => (
-            <li
-              key={f.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-borde-suave bg-superficie p-5 shadow-sm"
-            >
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="text-xl font-bold text-texto">{f.titulo}</h2>
-                <p className="text-base text-texto-suave">
-                  {`${ETIQUETAS_PERSONA[f.tipoPersona]} · Actualizado el ${formatoFecha.format(new Date(f.actualizadoEn))}`}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Link
-                  href={`/formularios/${f.id}`}
-                  aria-label={`Editar «${f.titulo}»`}
-                  className={clasesBoton("primario")}
-                >
-                  Editar
-                </Link>
-                <Button
-                  variante="peligro-secundario"
-                  aria-label={`Eliminar «${f.titulo}»`}
-                  onClick={() => eliminar(f)}
-                >
-                  Eliminar
-                </Button>
-              </div>
-            </li>
+            <TarjetaFormulario key={f.id} formulario={f} alEliminar={() => eliminar(f)} />
           ))}
         </ul>
       )}
+
+      <Dialogo
+        abierto={eligiendo}
+        titulo="Crear nuevo formulario"
+        subtitulo="Elige para qué tipo de cliente es. Podrás cambiar todas las secciones y preguntas."
+        alCerrar={() => setEligiendo(false)}
+      >
+        <div className="flex flex-col gap-4">
+          {TIPOS.map(({ tipo, descripcion }) => (
+            <OpcionCrear
+              key={tipo}
+              titulo={ETIQUETAS_PERSONA[tipo]}
+              descripcion={descripcion}
+              disabled={creando}
+              alElegir={() => crear(tipo)}
+            />
+          ))}
+        </div>
+      </Dialogo>
     </div>
+  );
+}
+
+function OpcionCrear({
+  titulo,
+  descripcion,
+  disabled,
+  alElegir,
+}: {
+  titulo: string;
+  descripcion: string;
+  disabled: boolean;
+  alElegir: () => void;
+}) {
+  const id = useId();
+  return (
+    <button
+      type="button"
+      aria-labelledby={`${id}-t`}
+      aria-describedby={`${id}-d`}
+      disabled={disabled}
+      onClick={alElegir}
+      className={
+        "flex flex-col gap-1 rounded-[10px] border border-borde-medio p-5 text-left hover:border-borde " +
+        "hover:bg-fondo-vista disabled:cursor-not-allowed disabled:opacity-60 " +
+        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+      }
+    >
+      <span id={`${id}-t`} className="text-lg font-semibold text-texto">
+        {titulo}
+      </span>
+      <span id={`${id}-d`} className="text-base text-texto-suave">
+        {descripcion}
+      </span>
+    </button>
+  );
+}
+
+function TarjetaFormulario({
+  formulario: f,
+  alEliminar,
+}: {
+  formulario: Formulario;
+  alEliminar: () => void;
+}) {
+  return (
+    <li className="flex flex-col rounded-[10px] border border-borde-medio bg-superficie p-6">
+      <div className="flex flex-col items-start gap-2 border-b border-borde-suave pb-4">
+        <Insignia>{ETIQUETAS_PERSONA[f.tipoPersona]}</Insignia>
+        <h2 className="text-xl font-semibold text-texto">{f.titulo}</h2>
+        <p className="text-base text-texto-suave">{haceCuanto(f.actualizadoEn)}</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-1 pt-3">
+        <Link href={`/formularios/${f.id}`} aria-label={`Editar «${f.titulo}»`} className={accion}>
+          <IconoLapiz />
+          Editar
+        </Link>
+        <Link
+          href={`/formularios/${f.id}/vista-previa`}
+          aria-label={`Vista previa de «${f.titulo}»`}
+          className={accion}
+        >
+          <IconoOjo />
+          Vista previa
+        </Link>
+        <button
+          type="button"
+          aria-label={`Eliminar «${f.titulo}»`}
+          title="Eliminar"
+          onClick={alEliminar}
+          className={`${accion} text-peligro`}
+        >
+          <IconoPapelera />
+        </button>
+      </div>
+    </li>
   );
 }

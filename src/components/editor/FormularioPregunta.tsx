@@ -1,21 +1,25 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { AreaTexto, Button, Casilla, Input, Select } from "@/components/ui";
+import {
+  AreaTexto,
+  Button,
+  Casilla,
+  Input,
+  Interruptor,
+  OpcionTarjeta,
+  Select,
+} from "@/components/ui";
 import { erroresPorCampo } from "@/lib/auth/validacion";
 import { generarId as idNuevo } from "@/lib/id";
 import { NOMBRES_LISTAS, OPCION_OTRA } from "@/lib/listas-precargadas";
 import { valoresPosibles } from "@/lib/template/condiciones";
-import { ETIQUETAS_FORMATO, ETIQUETAS_TIPO } from "@/lib/template/etiquetas";
+import { OPCIONES_TIPO, opcionDePregunta } from "@/lib/template/etiquetas";
 import {
   esquemaPregunta,
-  FORMATOS_TEXTO,
   LISTAS_PREDEFINIDAS,
-  TIPOS_PREGUNTA,
-  type FormatoTexto,
   type ListaPredefinida,
   type Pregunta,
-  type TipoPregunta,
 } from "@/lib/template/schema";
 
 export interface FormularioPreguntaProps {
@@ -31,8 +35,8 @@ export interface FormularioPreguntaProps {
 type FuenteLista = "preparada" | "propia";
 
 /**
- * Formulario de una pregunta. Se abre en línea dentro del editor (debajo de
- * la pregunta que se edita, o al final de la sección si es nueva).
+ * Formulario de una pregunta. El editor lo muestra dentro de una ventana
+ * emergente (Dialogo).
  */
 export function FormularioPregunta({
   inicial,
@@ -45,8 +49,11 @@ export function FormularioPregunta({
   const refTexto = useRef<HTMLInputElement>(null);
 
   const [texto, setTexto] = useState(inicial?.texto ?? "");
-  const [tipo, setTipo] = useState<TipoPregunta>(inicial?.tipo ?? "texto_corto");
-  const [formato, setFormato] = useState<FormatoTexto | "">(inicial?.formato ?? "");
+  const [clave, setClave] = useState(
+    opcionDePregunta(inicial?.tipo ?? "texto_corto", inicial?.formato).clave,
+  );
+  const opcionTipo = OPCIONES_TIPO.find((o) => o.clave === clave) ?? OPCIONES_TIPO[0];
+  const { tipo, formato } = opcionTipo;
   const [fuente, setFuente] = useState<FuenteLista>(
     inicial?.listaPredefinida ? "preparada" : "propia",
   );
@@ -81,7 +88,7 @@ export function FormularioPregunta({
 
   function armarPregunta(): Pregunta {
     const p: Pregunta = { id: inicial?.id ?? generarId(), texto, tipo, obligatoria };
-    if (tipo === "texto_corto" && formato) p.formato = formato;
+    if (formato) p.formato = formato;
     if (tipo === "lista_opciones") {
       if (fuente === "preparada") p.listaPredefinida = lista;
       else
@@ -125,7 +132,7 @@ export function FormularioPregunta({
           alCancelar();
         }
       }}
-      className="flex flex-col gap-4 rounded-xl border-2 border-primario bg-primario-claro p-5"
+      className="flex flex-col gap-6"
     >
       <Input
         ref={refTexto}
@@ -135,33 +142,31 @@ export function FormularioPregunta({
         error={errores.texto}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          label="Tipo de respuesta"
-          value={tipo}
-          onChange={(e) => setTipo(e.target.value as TipoPregunta)}
+      <div className="flex flex-col gap-3">
+        <p id={`${idBase}-tipo`} className="text-base font-semibold text-texto">
+          Tipo de pregunta
+        </p>
+        <div
+          role="radiogroup"
+          aria-labelledby={`${idBase}-tipo`}
+          aria-describedby={errores.formato ? `${idBase}-tipo-error` : undefined}
+          className="grid gap-3 sm:grid-cols-2"
         >
-          {TIPOS_PREGUNTA.map((t) => (
-            <option key={t} value={t}>
-              {ETIQUETAS_TIPO[t]}
-            </option>
+          {OPCIONES_TIPO.map((o) => (
+            <OpcionTarjeta
+              key={o.clave}
+              name={`${idBase}-tipo`}
+              value={o.clave}
+              label={o.etiqueta}
+              checked={clave === o.clave}
+              onChange={() => setClave(o.clave)}
+            />
           ))}
-        </Select>
-
-        {tipo === "texto_corto" && (
-          <Select
-            label="Formato"
-            value={formato}
-            onChange={(e) => setFormato(e.target.value as FormatoTexto | "")}
-            error={errores.formato}
-          >
-            <option value="">Texto libre</option>
-            {FORMATOS_TEXTO.map((f) => (
-              <option key={f} value={f}>
-                {ETIQUETAS_FORMATO[f]}
-              </option>
-            ))}
-          </Select>
+        </div>
+        {errores.formato && (
+          <p id={`${idBase}-tipo-error`} className="text-sm font-medium text-peligro">
+            {errores.formato}
+          </p>
         )}
       </div>
 
@@ -223,23 +228,17 @@ export function FormularioPregunta({
         </fieldset>
       )}
 
-      <Casilla
-        label="Respuesta obligatoria"
-        checked={obligatoria}
-        onChange={(e) => setObligatoria(e.target.checked)}
-      />
-
-      <div className="flex flex-col gap-3">
-        <Casilla
-          label="Mostrar esta pregunta solo si se responde otra de cierta forma"
-          checked={usaCondicion}
-          disabled={origenes.length === 0}
-          onChange={(e) => activarCondicion(e.target.checked)}
-          ayuda={
+      <div className="flex flex-col gap-4 border-t border-borde-suave pt-6">
+        <Interruptor
+          label="Mostrar solo si…"
+          descripcion={
             origenes.length === 0
-              ? "Para usarlo, agrega antes una pregunta de Sí o No o de lista."
-              : undefined
+              ? "Para usarlo, agrega antes una pregunta de Sí o no o de lista."
+              : "Condiciona esta pregunta a la respuesta de otra"
           }
+          activo={usaCondicion}
+          disabled={origenes.length === 0}
+          alCambiar={activarCondicion}
         />
         {usaCondicion && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -256,7 +255,7 @@ export function FormularioPregunta({
               ))}
             </Select>
             <Select
-              label="Cuando la respuesta sea"
+              label="Respuesta esperada"
               value={valor}
               onChange={(e) => setValor(e.target.value)}
             >
@@ -270,11 +269,18 @@ export function FormularioPregunta({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit">Guardar pregunta</Button>
+      <Interruptor
+        label="Obligatoria"
+        descripcion="El cliente debe completar esta pregunta"
+        activo={obligatoria}
+        alCambiar={setObligatoria}
+      />
+
+      <div className="grid grid-cols-[2fr_3fr] gap-3">
         <Button variante="secundario" onClick={alCancelar}>
           Cancelar
         </Button>
+        <Button type="submit">Guardar pregunta</Button>
       </div>
     </form>
   );

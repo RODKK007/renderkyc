@@ -12,7 +12,7 @@ type Accion = (
 ) => Promise<EstadoFormulario>;
 
 const enlace =
-  "font-semibold text-primario underline underline-offset-2 hover:text-primario-hover";
+  "font-semibold text-texto underline underline-offset-2 hover:text-primario-hover";
 
 export function FormularioRegistro({ accion }: { accion: Accion }) {
   const [estado, enviar, enviando] = useActionState(accion, {});
@@ -67,7 +67,7 @@ export function FormularioRegistro({ accion }: { accion: Accion }) {
       <Button type="submit" disabled={enviando}>
         {enviando ? "Creando cuenta…" : "Crear cuenta"}
       </Button>
-      <p className="text-base text-texto-suave">
+      <p className="text-center text-base text-texto-suave">
         ¿Ya tienes cuenta?{" "}
         <Link href="/login" className={enlace}>
           Iniciar sesión

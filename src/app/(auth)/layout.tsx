@@ -1,16 +1,22 @@
 import type { ReactNode } from "react";
+import { PresentacionInicio } from "@/components/auth/PresentacionInicio";
 
-/** Marco común de las páginas de acceso: centrado y con el nombre de la app. */
+/** Marco de las páginas de acceso: presentación a la izquierda, acceso a la derecha. */
 export default function LayoutAcceso({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-6 py-12">
-      <header className="flex flex-col gap-1 text-center">
-        <p className="text-3xl font-bold text-primario">RenderKYC</p>
-        <p className="text-base text-texto-suave">
-          Formularios de debida diligencia, sin escribir código.
+    <>
+      <header className="border-b border-borde-suave">
+        <p className="mx-auto w-full max-w-7xl px-6 py-5 text-2xl font-bold text-texto sm:px-12">
+          RenderKYC
         </p>
       </header>
-      {children}
-    </main>
+      <main className="mx-auto grid w-full max-w-7xl flex-1 gap-12 px-6 py-12 sm:px-12 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-20 lg:py-20">
+        {/* En pantallas angostas el acceso va primero. */}
+        <div className="order-2 lg:order-1">
+          <PresentacionInicio />
+        </div>
+        <div className="order-1 lg:order-2">{children}</div>
+      </main>
+    </>
   );
 }

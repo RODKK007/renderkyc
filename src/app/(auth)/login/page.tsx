@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FormularioLogin } from "@/components/auth/FormularioLogin";
-import { Card } from "@/components/ui";
+import { TarjetaAcceso } from "@/components/auth/TarjetaAcceso";
 import { iniciarSesion } from "@/lib/auth/acciones";
 import { rutaSegura } from "@/lib/auth/rutas";
 
@@ -16,12 +16,12 @@ const AVISOS: Record<string, string> = {
 
 export default function PaginaLogin({ searchParams }: PageProps<"/login">) {
   return (
-    <Card titulo="Iniciar sesión">
+    <TarjetaAcceso titulo="Iniciar sesión" subtitulo="Ingresa con tu correo y contraseña">
       {/* searchParams se lee al momento de la petición: va dentro de Suspense. */}
       <Suspense fallback={<FormularioLogin accion={iniciarSesion} />}>
         <ContenidoLogin searchParams={searchParams} />
       </Suspense>
-    </Card>
+    </TarjetaAcceso>
   );
 }
 

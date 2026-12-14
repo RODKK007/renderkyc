@@ -171,3 +171,46 @@ export function moverPregunta(f: Formulario, preguntaId: string, direccion: Dire
     tocar(f, f.secciones.map((s) => (s.id === seccion.id ? { ...s, preguntas } : s))),
   );
 }
+
+/** Lleva la sección a la posición `indice` (arrastrar y soltar). */
+export function moverSeccionA(f: Formulario, seccionId: string, indice: number): Resultado {
+  const desde = f.secciones.findIndex((s) => s.id === seccionId);
+  if (desde < 0) return { formulario: f };
+  const hasta = Math.max(0, Math.min(indice, f.secciones.length - 1));
+  if (desde === hasta) return { formulario: f };
+  const secciones = [...f.secciones];
+  const [movida] = secciones.splice(desde, 1);
+  secciones.splice(hasta, 0, movida);
+  return conOrdenValido(f, tocar(f, secciones));
+}
+
+/**
+ * Lleva la pregunta a la sección `seccionDestinoId`, en la posición `indice`
+ * (contada sin la pregunta movida). Puede ser otra sección.
+ */
+export function moverPreguntaA(
+  f: Formulario,
+  preguntaId: string,
+  seccionDestinoId: string,
+  indice: number,
+): Resultado {
+  const origen = f.secciones.find((s) => s.preguntas.some((p) => p.id === preguntaId));
+  if (!origen || !f.secciones.some((s) => s.id === seccionDestinoId)) return { formulario: f };
+  const pregunta = origen.preguntas.find((p) => p.id === preguntaId)!;
+
+  const sinPregunta = f.secciones.map((s) =>
+    s.id === origen.id ? { ...s, preguntas: s.preguntas.filter((p) => p.id !== preguntaId) } : s,
+  );
+  const secciones = sinPregunta.map((s) => {
+    if (s.id !== seccionDestinoId) return s;
+    const preguntas = [...s.preguntas];
+    preguntas.splice(Math.max(0, Math.min(indice, preguntas.length)), 0, pregunta);
+    return { ...s, preguntas };
+  });
+
+  const mismoLugar =
+    origen.id === seccionDestinoId &&
+    secciones.find((s) => s.id === origen.id)!.preguntas.every((p, i) => p === origen.preguntas[i]);
+  if (mismoLugar) return { formulario: f };
+  return conOrdenValido(f, tocar(f, secciones));
+}

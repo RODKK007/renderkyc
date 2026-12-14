@@ -7,7 +7,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2 " +
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[9px] px-5 py-2 " +
   "text-base font-semibold transition-colors " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco " +
   "disabled:cursor-not-allowed disabled:opacity-60";
@@ -16,12 +16,12 @@ const estilos: Record<VarianteBoton, string> = {
   primario:
     "bg-primario text-white hover:bg-primario-hover disabled:hover:bg-primario",
   secundario:
-    "border-2 border-primario bg-superficie text-primario hover:bg-primario-claro " +
+    "border border-borde bg-superficie text-texto hover:bg-gris-claro " +
     "disabled:hover:bg-superficie",
   peligro:
     "bg-peligro text-white hover:bg-peligro-hover disabled:hover:bg-peligro",
   "peligro-secundario":
-    "border-2 border-peligro bg-superficie text-peligro hover:bg-peligro-claro " +
+    "border border-peligro bg-superficie text-peligro hover:bg-peligro-claro " +
     "disabled:hover:bg-superficie",
 };
 

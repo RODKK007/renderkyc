@@ -265,6 +265,16 @@ usabilidad"; contrastes medidos sobre `#FFFFFF`):
 - El anillo de foco debe verse con claridad: usar `#16181C` (o un contorno
   doble negro/blanco), no un gris claro.
 
+Campos de texto largos (párrafo), en la vista previa y en el HTML
+exportado (anotado por el director, 14 dic 2026):
+
+- Nunca se salen del ancho de su tarjeta o columna: al redimensionarlos o
+  con texto largo quedan dentro del contenedor (ancho 100 %, sin
+  redimensionado horizontal).
+- Los cuadros grandes se ajustan a la cantidad de texto: crecen en alto
+  a medida que se escribe, en vez de mostrar una barra de desplazamiento
+  interna, para que se lea todo lo escrito (también al imprimir).
+
 ## Accesibilidad y usabilidad
 
 El formulario lo usa personal de finanzas sin conocimientos técnicos,

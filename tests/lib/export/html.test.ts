@@ -234,3 +234,17 @@ describe("listas de varias respuestas", () => {
     expect(otra.hidden).toBe(false);
   });
 });
+
+describe("campos de párrafo en el HTML", () => {
+  it("no se salen del ancho ni se estiran a mano, y crecen con el texto", () => {
+    const html = generarHtml(f);
+    expect(html).toMatch(/textarea \{[^}]*resize: none/);
+    expect(html).toMatch(/textarea \{[^}]*field-sizing: content/);
+    const { window } = abrir(true);
+    const area = window.document.querySelector("textarea")!;
+    Object.defineProperty(area, "scrollHeight", { configurable: true, get: () => 140 });
+    area.value = "Una dirección larga de prueba";
+    area.dispatchEvent(new window.Event("input", { bubbles: true }));
+    expect(area.style.height).toBe("140px");
+  });
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ajustarAlto } from "@/lib/ajustar-alto";
 import { OPCION_OTRA, opcionesDePregunta } from "@/lib/listas-precargadas";
 import { preguntasEnOrden, preguntasVisibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
@@ -208,7 +209,15 @@ function Control({
     return (
       <div className="flex flex-col gap-2">
         <Etiqueta pregunta={p} htmlFor={id} />
-        <textarea id={id} rows={3} aria-required={requerido} aria-describedby={descrito} className={claseCampo} />
+        {/* Se queda al ancho de su tarjeta y crece en alto con el texto. */}
+        <textarea
+          id={id}
+          rows={3}
+          aria-required={requerido}
+          aria-describedby={descrito}
+          onInput={(e) => ajustarAlto(e.currentTarget)}
+          className={`${claseCampo} min-h-24 resize-none overflow-hidden [field-sizing:content]`}
+        />
       </div>
     );
   }

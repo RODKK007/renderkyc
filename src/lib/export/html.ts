@@ -190,6 +190,15 @@ const SCRIPT = `
       if (detalle) detalle.required = !otra.hidden;
     });
   }
+  // Los párrafos crecen con el texto (donde no hay field-sizing).
+  function ajustarAlto(area) {
+    area.style.height = "auto";
+    var bordes = Math.max(0, area.offsetHeight - area.clientHeight);
+    area.style.height = area.scrollHeight + bordes + "px";
+  }
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.tagName === "TEXTAREA") ajustarAlto(e.target);
+  });
   document.addEventListener("change", actualizar);
   document.addEventListener("input", actualizar);
   var imprimir = document.getElementById("imprimir");
@@ -220,6 +229,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: colu
 input[type="text"], input[type="date"], select, textarea { width: 100%; min-height: 44px;
   font: inherit; color: inherit; background: #fff; border: 1px solid #8a8f98; border-radius: 8px;
   padding: 8px 14px; }
+textarea { resize: none; overflow: hidden; field-sizing: content; min-height: 96px; max-width: 100%; }
 .corto { max-width: 224px; }
 .con-unidad { display: flex; align-items: center; gap: 8px; }
 .unidad { color: #6b7280; font-weight: 600; }

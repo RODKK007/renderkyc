@@ -249,6 +249,8 @@ los valores reales — ver `.env.example`):
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SITE_URL` — URL pública del sitio para los enlaces de los
+  correos de Supabase (no se toma de los encabezados de la petición)
 - (agregar aquí cualquier otra que el proyecto real termine necesitando)
 
 ## Seguridad / qué nunca sube a git

@@ -33,6 +33,18 @@ describe("Input", () => {
     expect(campo).toHaveAccessibleDescription("Este dato es obligatorio");
   });
 
+  it("combina una descripción propia con el mensaje de error", () => {
+    render(
+      <>
+        <p id="ayuda">Mínimo 8 caracteres.</p>
+        <Input label="Contraseña" aria-describedby="ayuda" error="Muy corta" />
+      </>,
+    );
+    expect(screen.getByLabelText("Contraseña")).toHaveAccessibleDescription(
+      "Mínimo 8 caracteres. Muy corta",
+    );
+  });
+
   it("respeta un id propio si se lo pasan", () => {
     render(<Input label="Correo" id="correo" />);
     expect(screen.getByLabelText("Correo")).toHaveAttribute("id", "correo");

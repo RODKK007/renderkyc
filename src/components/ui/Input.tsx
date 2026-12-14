@@ -7,10 +7,20 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
-export function Input({ label, error, id, className = "", ...props }: InputProps) {
+export function Input({
+  label,
+  error,
+  id,
+  className = "",
+  "aria-describedby": descripcionPropia,
+  ...props
+}: InputProps) {
   const idGenerado = useId();
   const idCampo = id ?? idGenerado;
   const idError = `${idCampo}-error`;
+  const descripcion =
+    [descripcionPropia, error ? idError : undefined].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -20,7 +30,7 @@ export function Input({ label, error, id, className = "", ...props }: InputProps
       <input
         id={idCampo}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? idError : undefined}
+        aria-describedby={descripcion}
         className={
           "min-h-11 rounded-lg border-2 bg-superficie px-3 py-2 text-base text-texto " +
           "placeholder:text-texto-suave " +

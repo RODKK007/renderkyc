@@ -28,6 +28,25 @@ cp .env.example .env.local   # luego completa los valores de Supabase
 npm run dev                  # http://localhost:3000
 ```
 
+## Configurar Supabase (acceso de usuarios)
+
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. En **Project Settings → API** copia la *Project URL* y la *anon / publishable
+   key* en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Nunca uses la `service_role` key.
+   Define también `NEXT_PUBLIC_SITE_URL` (la URL pública del sitio): con ella
+   se arma el enlace del correo de confirmación.
+3. En **Authentication → URL Configuration**:
+   - *Site URL*: `http://localhost:3000` (en producción, la URL de Vercel).
+   - *Redirect URLs*: solo `http://localhost:3000/auth/confirm` y la de
+     producción. No uses comodines como `*`: el enlace del correo de
+     confirmación solo debe poder llevar a tus propios dominios.
+4. Para pruebas, puedes crear usuarios en **Authentication → Users → Add
+   user** marcando *Auto Confirm User*.
+
+El servicio de correo gratuito de Supabase envía pocos correos por hora; para
+uso real conviene configurar un SMTP propio.
+
 ## Comandos
 
 | Comando              | Qué hace                                  |

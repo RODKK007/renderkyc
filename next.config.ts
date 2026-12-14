@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // No generar AGENTS.md en `next dev`: las reglas del proyecto viven en CLAUDE.md.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

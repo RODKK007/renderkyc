@@ -28,6 +28,9 @@ next-env.d.ts
 # Registro de uso de IA (AI Development Log): se entrega aparte, no va al repo
 BITACORA.md
 
+# Configuración local de Claude Code (no es parte del proyecto)
+.claude/
+
 # Sistema / editores
 .DS_Store
 Thumbs.db

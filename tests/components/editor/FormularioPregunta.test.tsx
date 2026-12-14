@@ -87,6 +87,33 @@ describe("FormularioPregunta", () => {
     });
   });
 
+  it("guarda una lista que permite varias respuestas", async () => {
+    const { alGuardar } = renderizar();
+    await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Productos de interés");
+    await userEvent.click(screen.getByRole("radio", { name: "Lista de opciones" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Escribir mis propias opciones" }));
+    await userEvent.type(screen.getByLabelText("Opciones"), "Fondos{Enter}Bonos");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Permitir varias respuestas/ }));
+    await guardar();
+    expect(alGuardar).toHaveBeenCalledWith(
+      expect.objectContaining({ opciones: ["Fondos", "Bonos"], seleccionMultiple: true }),
+    );
+  });
+
+  it("al editar una lista de varias respuestas la casilla aparece marcada", () => {
+    renderizar({
+      inicial: {
+        id: "m",
+        texto: "P",
+        tipo: "lista_opciones",
+        opciones: ["A", "B"],
+        seleccionMultiple: true,
+        obligatoria: true,
+      },
+    });
+    expect(screen.getByRole("checkbox", { name: /Permitir varias respuestas/ })).toBeChecked();
+  });
+
   it("exige al menos 2 opciones en una lista propia", async () => {
     const { alGuardar } = renderizar();
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Estado civil");
@@ -177,5 +204,35 @@ describe("FormularioPregunta con preguntas que cambian", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Guardar pregunta" }));
     expect(alGuardar.mock.calls[0][0].condicion.preguntaId).toBe("otra");
+  });
+});
+
+describe("al guardar con errores", () => {
+  it("lleva la vista de forma suave al primer campo con error y lo enfoca", async () => {
+    const desplazar = vi.fn();
+    Element.prototype.scrollIntoView = desplazar;
+    const { alGuardar } = renderizar();
+    await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Estado civil");
+    await userEvent.click(screen.getByRole("radio", { name: "Lista de opciones" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Escribir mis propias opciones" }));
+    await userEvent.type(screen.getByLabelText("Opciones"), "Soltero");
+    await userEvent.click(screen.getByRole("switch", { name: "Obligatoria" }));
+    await guardar();
+    expect(alGuardar).not.toHaveBeenCalled();
+    const opciones = screen.getByLabelText("Opciones");
+    expect(opciones).toHaveFocus();
+    expect(desplazar.mock.contexts[desplazar.mock.contexts.length - 1]).toBe(opciones);
+    expect(desplazar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ behavior: "smooth", block: "center" }),
+    );
+  });
+
+  it("sin texto de la pregunta, vuelve al campo del texto", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderizar();
+    await userEvent.click(screen.getByRole("switch", { name: "Obligatoria" }));
+    await guardar();
+    expect(screen.getByLabelText("Texto de la pregunta")).toHaveFocus();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 });

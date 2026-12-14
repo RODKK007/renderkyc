@@ -1,10 +1,9 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   Button,
   Dialogo,
-  Insignia,
   IconoArchivo,
   IconoArchivoMarcado,
 } from "@/components/ui";
@@ -22,6 +21,29 @@ export function DialogoDescarga({
   formulario: Formulario;
   alCerrar: () => void;
 }) {
+  const [preparandoPdf, setPreparandoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState(false);
+
+  async function descargarPdf() {
+    setPreparandoPdf(true);
+    setErrorPdf(false);
+    try {
+      // pdf-lib se carga solo al pedir el PDF, para no pesar en el editor.
+      const { generarPdf } = await import("@/lib/export/pdf");
+      descargarArchivo(
+        nombreArchivo(formulario.titulo, "pdf"),
+        await generarPdf(formulario),
+        "application/pdf",
+      );
+    } catch (error) {
+      // Para soporte: el error técnico, sin datos del formulario.
+      console.error("No se pudo generar el PDF", error);
+      setErrorPdf(true);
+    } finally {
+      setPreparandoPdf(false);
+    }
+  }
+
   return (
     <Dialogo
       abierto={abierto}
@@ -56,11 +78,26 @@ export function DialogoDescarga({
           descripcion="Se completa directamente en cualquier lector de PDF, sin necesidad de imprimirlo. Recomendado para enviar al cliente."
           resaltada
           boton={
-            // Llega con la rama de exportación PDF.
-            <Insignia>Próximamente</Insignia>
+            <Button
+              aria-label="Descargar PDF rellenable"
+              aria-busy={preparandoPdf || undefined}
+              disabled={preparandoPdf}
+              onClick={descargarPdf}
+            >
+              {preparandoPdf ? "Preparando…" : "Descargar"}
+            </Button>
           }
         />
       </ul>
+      {errorPdf && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-peligro bg-peligro-claro px-4 py-3 text-base text-peligro"
+        >
+          No se pudo preparar el PDF. Inténtalo de nuevo; si sigue fallando,
+          descarga el archivo HTML.
+        </p>
+      )}
     </Dialogo>
   );
 }

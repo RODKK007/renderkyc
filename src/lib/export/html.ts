@@ -37,6 +37,17 @@ const exigir = (p: Pregunta) =>
 // Hasta cuántas opciones se imprimen como casillas; más, como una línea.
 const MAX_OPCIONES_IMPRESAS = 15;
 
+// Sin JavaScript se ve siempre; el script lo oculta y, si la lista es
+// obligatoria, lo exige solo cuando se elige «Otra».
+function campoOtra(p: Pregunta, id: string): string {
+  if (!p.permiteOtra) return "";
+  return (
+    `<div class="otra"><label for="${id}-otra">Especifique: ${escapar(p.texto)}</label>` +
+    `<input type="text" id="${id}-otra" name="${escapar(p.id)}-otra"` +
+    `${p.obligatoria ? ' data-obligatoria-otra="1"' : ""}></div>`
+  );
+}
+
 function control(p: Pregunta, descrito?: string): string {
   const id = escapar(idCampo(p));
   const describe = descrito ? ` aria-describedby="${escapar(descrito)}"` : "";
@@ -55,6 +66,26 @@ function control(p: Pregunta, descrito?: string): string {
     );
   }
 
+  if (p.tipo === "lista_opciones" && p.seleccionMultiple) {
+    // Varias respuestas: casillas cuadradas (también se imprimen así). Si es
+    // obligatoria, el script exige marcar al menos una (no todas).
+    const casillas = [
+      ...opcionesDePregunta(p),
+      ...(p.permiteOtra ? [OPCION_OTRA] : []),
+    ]
+      .map(
+        (o, i) =>
+          `<label class="opcion"><input type="checkbox" name="${escapar(p.id)}" value="${escapar(o)}"` +
+          `${i === 0 ? ` id="${id}"` : ""}> ${escapar(o)}</label>`,
+      )
+      .join("");
+    return (
+      `<fieldset${describe}${p.obligatoria ? ' data-casillas-obligatorias="1"' : ""}>` +
+      `<legend>${escapar(p.texto)}${asterisco(p)} <span class="ayuda">(puede marcar varias)</span></legend>` +
+      `<div class="casillas">${casillas}</div></fieldset>${campoOtra(p, id)}`
+    );
+  }
+
   if (p.tipo === "lista_opciones") {
     const opciones = [
       ...opcionesDePregunta(p),
@@ -64,11 +95,7 @@ function control(p: Pregunta, descrito?: string): string {
       .join("");
     // Sin JavaScript se ve siempre; el script lo oculta y, si la lista es
     // obligatoria, lo exige solo cuando se elige «Otra».
-    const otra = p.permiteOtra
-      ? `<div class="otra"><label for="${id}-otra">Especifique: ${escapar(p.texto)}</label>` +
-        `<input type="text" id="${id}-otra" name="${escapar(p.id)}-otra"` +
-        `${p.obligatoria ? ' data-obligatoria-otra="1"' : ""}></div>`
-      : "";
+    const otra = campoOtra(p, id);
     // Para imprimir en blanco y llenar a mano: las opciones como casillas
     // (o una línea si son muchas, como los países).
     const todas = [
@@ -145,10 +172,20 @@ const SCRIPT = `
       bloque.hidden = !ver;
       if (ver) visibles[id] = true;
       bloque.querySelectorAll("[data-obligatoria]").forEach(function (c) { c.required = ver; });
+      bloque.querySelectorAll("[data-casillas-obligatorias]").forEach(function (grupo) {
+        var cajas = grupo.querySelectorAll("input[type=checkbox]");
+        var alguna = false;
+        cajas.forEach(function (c) { if (c.checked) alguna = true; });
+        cajas.forEach(function (c) { c.required = ver && !alguna; });
+      });
     });
     document.querySelectorAll(".otra").forEach(function (otra) {
       var lista = otra.parentElement.querySelector("select");
-      otra.hidden = !lista || lista.value !== OTRA;
+      var elegida = !!lista && lista.value === OTRA;
+      otra.parentElement.querySelectorAll("input[type=checkbox]").forEach(function (c) {
+        if (c.value === OTRA && c.checked) elegida = true;
+      });
+      otra.hidden = !elegida;
       var detalle = otra.querySelector("[data-obligatoria-otra]");
       if (detalle) detalle.required = !otra.hidden;
     });
@@ -189,6 +226,8 @@ input[type="text"], input[type="date"], select, textarea { width: 100%; min-heig
 .si-no { display: flex; gap: 24px; }
 .opcion { font-weight: 400; display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .opcion input { width: 20px; height: 20px; }
+.casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
+legend .ayuda { font-weight: 400; }
 .otra { display: flex; flex-direction: column; gap: 8px; padding-left: 16px; }
 .otra label { font-weight: 400; }
 .impreso { display: none; }

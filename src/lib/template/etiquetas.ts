@@ -32,6 +32,7 @@ export function describirPregunta(p: Pregunta): string {
         : `${p.opciones?.length ?? 0} opciones`,
     );
     if (p.permiteOtra) partes.push(`con «${OPCION_OTRA}»`);
+    if (p.seleccionMultiple) partes.push("varias respuestas");
   }
   return partes.join(" · ");
 }

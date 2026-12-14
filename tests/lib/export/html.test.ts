@@ -169,3 +169,68 @@ describe("nombreArchivo", () => {
     expect(nombreArchivo("  ", "html")).toBe("formulario.html");
   });
 });
+
+describe("listas de varias respuestas", () => {
+  const multiple: Formulario = {
+    ...f,
+    secciones: [
+      {
+        id: "s",
+        titulo: "S",
+        preguntas: [
+          {
+            id: "prod",
+            texto: "Productos",
+            tipo: "lista_opciones",
+            opciones: ["Fondos", "Bonos"],
+            permiteOtra: true,
+            seleccionMultiple: true,
+            obligatoria: true,
+          },
+        ],
+      },
+    ],
+  };
+  const abrirMultiple = () =>
+    new JSDOM(generarHtml(multiple), { runScripts: "dangerously" });
+
+  it("se dibujan como casillas cuadradas dentro de un grupo con su título", () => {
+    const doc = abrirMultiple().window.document;
+    const grupo = doc.querySelector("fieldset")!;
+    expect(grupo.querySelector("legend")!.textContent).toContain("Productos");
+    const casillas = [
+      ...grupo.querySelectorAll<HTMLInputElement>("input[type=checkbox]"),
+    ];
+    expect(casillas.map((c) => c.value)).toEqual([
+      "Fondos",
+      "Bonos",
+      "Otra, especifique",
+    ]);
+    expect(doc.querySelector("select")).toBeNull();
+  });
+
+  it("obligatoria: se exige marcar al menos una, no todas", () => {
+    const { window } = abrirMultiple();
+    const casillas = [
+      ...window.document.querySelectorAll<HTMLInputElement>(
+        "input[type=checkbox]",
+      ),
+    ];
+    expect(casillas.every((c) => c.required)).toBe(true);
+    casillas[1].checked = true;
+    casillas[1].dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(casillas.some((c) => c.required)).toBe(false);
+  });
+
+  it("«Especifique» aparece al marcar «Otra»", () => {
+    const { window } = abrirMultiple();
+    const otra = window.document.querySelector<HTMLElement>(".otra")!;
+    expect(otra.hidden).toBe(true);
+    const casilla = window.document.querySelector<HTMLInputElement>(
+      'input[value="Otra, especifique"]',
+    )!;
+    casilla.checked = true;
+    casilla.dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(otra.hidden).toBe(false);
+  });
+});

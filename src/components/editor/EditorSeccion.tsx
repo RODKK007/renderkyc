@@ -1,11 +1,19 @@
 "use client";
 
-import { Button } from "@/components/ui";
-import { origenesPosibles, preguntasEnOrden } from "@/lib/template/condiciones";
+import { useState } from "react";
+import {
+  IconoChevron,
+  IconoFlechaAbajo,
+  IconoFlechaArriba,
+  IconoLapiz,
+  IconoMas,
+  IconoPapelera,
+} from "@/components/ui";
+import { preguntasEnOrden } from "@/lib/template/condiciones";
 import type { Direccion } from "@/lib/template/operaciones";
 import type { Formulario, Pregunta, Seccion } from "@/lib/template/schema";
+import { BotonAgregar, BotonIcono } from "./botones";
 import { CampoNombre } from "./CampoNombre";
-import { FormularioPregunta } from "./FormularioPregunta";
 import { idBoton, TarjetaPregunta } from "./TarjetaPregunta";
 
 export type Edicion = { tipo: "nueva"; seccionId: string } | { tipo: "editar"; preguntaId: string };
@@ -17,8 +25,6 @@ export interface AccionesSeccion {
   eliminarSeccion: (seccion: Seccion) => void;
   abrirNueva: (seccionId: string) => void;
   abrirEdicion: (preguntaId: string) => void;
-  cerrarEdicion: (focoEn: string) => void;
-  guardarPregunta: (seccionId: string, pregunta: Pregunta, esNueva: boolean) => void;
   moverPregunta: (pregunta: Pregunta, direccion: Direccion) => void;
   eliminarPregunta: (pregunta: Pregunta) => void;
 }
@@ -27,8 +33,9 @@ export interface EditorSeccionProps {
   formulario: Formulario;
   seccion: Seccion;
   indice: number;
-  edicion: Edicion | null;
   renombrando: boolean;
+  /** Si la sección empieza desplegada (la primera, o una recién creada). */
+  abiertaInicial: boolean;
   acciones: AccionesSeccion;
 }
 
@@ -36,127 +43,134 @@ export function EditorSeccion({
   formulario,
   seccion,
   indice,
-  edicion,
   renombrando,
+  abiertaInicial,
   acciones,
 }: EditorSeccionProps) {
+  const [abierta, setAbierta] = useState(abiertaInicial);
   const total = formulario.secciones.length;
   const nombre = `«${seccion.titulo}»`;
   const idTitulo = `titulo-seccion-${seccion.id}`;
+  const idPanel = `panel-seccion-${seccion.id}`;
   const textos = new Map(preguntasEnOrden(formulario).map((p) => [p.id, p.texto]));
-  const agregando = edicion?.tipo === "nueva" && edicion.seccionId === seccion.id;
+  const n = seccion.preguntas.length;
+  const alternar = () => setAbierta((a) => !a);
 
   return (
     <section
       aria-labelledby={idTitulo}
-      className="flex flex-col gap-4 rounded-xl border border-borde-suave bg-background p-5"
+      className="rounded-[10px] border border-borde-medio bg-superficie"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={idTitulo} className="text-xl font-bold text-texto">
-          {`${indice + 1}. ${seccion.titulo}`}
+      <div className="flex items-center gap-1 py-2 pr-2 pl-4">
+        <h2 className="min-w-0 flex-1">
+          <button
+            type="button"
+            id={idBoton("plegar", seccion.id)}
+            aria-expanded={abierta}
+            aria-controls={idPanel}
+            onClick={alternar}
+            className={
+              "flex min-h-11 w-full items-center gap-2.5 rounded-lg text-left " +
+              "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            }
+          >
+            <span id={idTitulo} className="text-lg font-semibold text-texto">
+              {seccion.titulo}
+            </span>
+            <span
+              aria-hidden="true"
+              className="rounded-full bg-gris-claro px-2 py-0.5 text-sm text-texto-suave"
+            >
+              {n}
+            </span>
+            <span className="sr-only">{` (${n} ${n === 1 ? "pregunta" : "preguntas"})`}</span>
+          </button>
         </h2>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            id={idBoton("nombre", seccion.id)}
-            variante="secundario"
-            className="px-3"
-            aria-label={`Cambiar nombre de la sección ${nombre}`}
-            onClick={() => acciones.empezarRenombrar(seccion.id)}
-          >
-            Cambiar nombre
-          </Button>
-          <Button
-            id={idBoton("subir", seccion.id)}
-            variante="secundario"
-            className="px-3"
-            aria-label={`Subir la sección ${nombre}`}
-            disabled={indice === 0}
-            onClick={() => acciones.moverSeccion(seccion.id, "arriba")}
-          >
-            Subir
-          </Button>
-          <Button
-            id={idBoton("bajar", seccion.id)}
-            variante="secundario"
-            className="px-3"
-            aria-label={`Bajar la sección ${nombre}`}
-            disabled={indice === total - 1}
-            onClick={() => acciones.moverSeccion(seccion.id, "abajo")}
-          >
-            Bajar
-          </Button>
-          <Button
-            variante="peligro-secundario"
-            className="px-3"
-            aria-label={`Eliminar sección ${nombre}`}
-            onClick={() => acciones.eliminarSeccion(seccion)}
-          >
-            Eliminar sección
-          </Button>
-        </div>
+        <BotonIcono
+          id={idBoton("nombre", seccion.id)}
+          aria-label={`Cambiar nombre de la sección ${nombre}`}
+          onClick={() => acciones.empezarRenombrar(seccion.id)}
+        >
+          <IconoLapiz />
+        </BotonIcono>
+        <BotonIcono
+          id={idBoton("subir", seccion.id)}
+          aria-label={`Subir la sección ${nombre}`}
+          disabled={indice === 0}
+          onClick={() => acciones.moverSeccion(seccion.id, "arriba")}
+        >
+          <IconoFlechaArriba />
+        </BotonIcono>
+        <BotonIcono
+          id={idBoton("bajar", seccion.id)}
+          aria-label={`Bajar la sección ${nombre}`}
+          disabled={indice === total - 1}
+          onClick={() => acciones.moverSeccion(seccion.id, "abajo")}
+        >
+          <IconoFlechaAbajo />
+        </BotonIcono>
+        <BotonIcono
+          peligro
+          aria-label={`Eliminar sección ${nombre}`}
+          onClick={() => acciones.eliminarSeccion(seccion)}
+        >
+          <IconoPapelera />
+        </BotonIcono>
+        {/* Duplica al botón del título, solo para el mouse. */}
+        <BotonIcono
+          aria-label={abierta ? "Plegar" : "Desplegar"}
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={alternar}
+        >
+          <IconoChevron className={`size-5 transition-transform ${abierta ? "rotate-180" : ""}`} />
+        </BotonIcono>
       </div>
 
       {renombrando && (
-        <CampoNombre
-          label="Nombre de la sección"
-          inicial={seccion.titulo}
-          mensajeVacio="Escribe el título de la sección."
-          alGuardar={(n) => acciones.terminarRenombrar(seccion.id, n)}
-          alCancelar={() => acciones.terminarRenombrar(seccion.id)}
-        />
-      )}
-
-      {seccion.preguntas.length === 0 && !agregando && (
-        <p className="text-base text-texto-suave">Esta sección todavía no tiene preguntas.</p>
-      )}
-
-      {seccion.preguntas.length > 0 && (
-        <ol className="flex flex-col gap-3">
-          {seccion.preguntas.map((p, j) => {
-            const editando = edicion?.tipo === "editar" && edicion.preguntaId === p.id;
-            return (
-              <TarjetaPregunta
-                key={p.id}
-                pregunta={p}
-                textoOrigen={p.condicion && textos.get(p.condicion.preguntaId)}
-                esPrimera={j === 0}
-                esUltima={j === seccion.preguntas.length - 1}
-                alEditar={() => acciones.abrirEdicion(p.id)}
-                alMover={(d) => acciones.moverPregunta(p, d)}
-                alEliminar={() => acciones.eliminarPregunta(p)}
-              >
-                {editando && (
-                  <FormularioPregunta
-                    inicial={p}
-                    origenes={origenesPosibles(formulario, { preguntaId: p.id })}
-                    alGuardar={(nueva) => acciones.guardarPregunta(seccion.id, nueva, false)}
-                    alCancelar={() => acciones.cerrarEdicion(idBoton("editar", p.id))}
-                  />
-                )}
-              </TarjetaPregunta>
-            );
-          })}
-        </ol>
-      )}
-
-      {agregando ? (
-        <FormularioPregunta
-          origenes={origenesPosibles(formulario, { seccionId: seccion.id })}
-          alGuardar={(nueva) => acciones.guardarPregunta(seccion.id, nueva, true)}
-          alCancelar={() => acciones.cerrarEdicion(idBoton("agregar", seccion.id))}
-        />
-      ) : (
-        <div>
-          <Button
-            id={idBoton("agregar", seccion.id)}
-            variante="secundario"
-            aria-label={`Agregar pregunta a ${nombre}`}
-            onClick={() => acciones.abrirNueva(seccion.id)}
-          >
-            <span aria-hidden="true">+</span> Agregar pregunta
-          </Button>
+        <div className="px-4 pb-4">
+          <CampoNombre
+            label="Nombre de la sección"
+            inicial={seccion.titulo}
+            mensajeVacio="Escribe el título de la sección."
+            alGuardar={(nuevo) => acciones.terminarRenombrar(seccion.id, nuevo)}
+            alCancelar={() => acciones.terminarRenombrar(seccion.id)}
+          />
         </div>
       )}
+
+      <div id={idPanel} hidden={!abierta} className="flex flex-col gap-2 px-3 pb-4">
+        {abierta && (
+          <>
+            {n === 0 ? (
+              <p className="px-2 text-base text-texto-suave">Esta sección todavía no tiene preguntas.</p>
+            ) : (
+              <ol className="flex flex-col">
+                {seccion.preguntas.map((p, j) => (
+                  <TarjetaPregunta
+                    key={p.id}
+                    pregunta={p}
+                    textoOrigen={p.condicion && textos.get(p.condicion.preguntaId)}
+                    esPrimera={j === 0}
+                    esUltima={j === n - 1}
+                    alEditar={() => acciones.abrirEdicion(p.id)}
+                    alMover={(d) => acciones.moverPregunta(p, d)}
+                    alEliminar={() => acciones.eliminarPregunta(p)}
+                  />
+                ))}
+              </ol>
+            )}
+            <BotonAgregar
+              id={idBoton("agregar", seccion.id)}
+              aria-label={`Agregar pregunta a ${nombre}`}
+              onClick={() => acciones.abrirNueva(seccion.id)}
+            >
+              <IconoMas />
+              Agregar pregunta
+            </BotonAgregar>
+          </>
+        )}
+      </div>
     </section>
   );
 }

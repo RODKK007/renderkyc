@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { OPCION_OTRA, opcionesDePregunta } from "@/lib/listas-precargadas";
-import { preguntasVisibles } from "@/lib/template/condiciones";
+import { preguntasEnOrden, preguntasVisibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, Pregunta } from "@/lib/template/schema";
 
 type Respuestas = Record<string, string>;
 
 const claseCampo =
-  "min-h-11 w-full rounded-md border-2 border-borde bg-superficie px-3 py-2 text-base text-texto " +
+  "min-h-11 w-full rounded-lg border border-borde bg-superficie px-3.5 py-2 text-base text-texto " +
   "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-foco";
 
 /**
@@ -19,12 +19,16 @@ const claseCampo =
 export function VistaPrevia({ formulario }: { formulario: Formulario }) {
   const [respuestas, setRespuestas] = useState<Respuestas>({});
   const visibles = preguntasVisibles(formulario, respuestas);
+  const textos = new Map(preguntasEnOrden(formulario).map((p) => [p.id, p.texto]));
+  const nota = (p: Pregunta) =>
+    p.condicion &&
+    `Este campo aparece solo porque la respuesta a «${textos.get(p.condicion.preguntaId)}» es «${p.condicion.valorEsperado}».`;
   const responder = (id: string, valor: string) =>
     setRespuestas((r) => ({ ...r, [id]: valor }));
 
   return (
-    <article className="flex flex-col gap-8 rounded-xl border border-borde-suave bg-superficie p-6 shadow-sm sm:p-8">
-      <header className="flex flex-col gap-1 border-b-2 border-primario pb-4 text-center">
+    <article className="flex flex-col gap-10 rounded-[10px] border border-borde-medio bg-superficie p-6 sm:p-12">
+      <header className="flex flex-col gap-1">
         <h2 className="text-2xl font-bold text-texto">{formulario.titulo}</h2>
         <p className="text-base text-texto-suave">
           {ETIQUETAS_PERSONA[formulario.tipoPersona]} · Formulario de debida diligencia
@@ -37,7 +41,7 @@ export function VistaPrevia({ formulario }: { formulario: Formulario }) {
 
       {formulario.secciones.map((seccion, i) => (
         <section key={seccion.id} className="flex flex-col gap-5">
-          <h3 className="border-b border-borde-suave pb-2 text-lg font-bold text-primario">
+          <h3 className="border-b border-borde-suave pb-3 text-lg font-semibold text-texto">
             {`${i + 1}. ${seccion.titulo}`}
           </h3>
           {seccion.preguntas.length === 0 && (
@@ -50,6 +54,7 @@ export function VistaPrevia({ formulario }: { formulario: Formulario }) {
                 key={p.id}
                 pregunta={p}
                 valor={respuestas[p.id] ?? ""}
+                nota={nota(p)}
                 alResponder={(v) => responder(p.id, v)}
               />
             ))}
@@ -85,14 +90,43 @@ function Etiqueta({ pregunta, htmlFor, id }: { pregunta: Pregunta; htmlFor?: str
 function CampoVistaPrevia({
   pregunta: p,
   valor,
+  nota,
   alResponder,
 }: {
   pregunta: Pregunta;
   valor: string;
+  nota?: string;
   alResponder: (valor: string) => void;
 }) {
   const id = `vista-${p.id}`;
+  const campo = <Control pregunta={p} id={id} valor={valor} alResponder={alResponder} nota={nota} />;
+  if (!nota) return campo;
+  // Pregunta condicional: recuadro gris con la explicación de por qué aparece.
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-borde-suave bg-fondo-vista p-5">
+      {campo}
+      <p id={`${id}-nota`} className="text-sm text-texto-suave">
+        {nota}
+      </p>
+    </div>
+  );
+}
+
+function Control({
+  pregunta: p,
+  id,
+  valor,
+  nota,
+  alResponder,
+}: {
+  pregunta: Pregunta;
+  id: string;
+  valor: string;
+  nota?: string;
+  alResponder: (valor: string) => void;
+}) {
   const requerido = p.obligatoria || undefined;
+  const descrito = nota ? `${id}-nota` : undefined;
 
   if (p.tipo === "si_no") {
     return (
@@ -102,17 +136,26 @@ function CampoVistaPrevia({
           role="radiogroup"
           aria-labelledby={`${id}-etiqueta`}
           aria-required={requerido}
-          className="flex gap-6"
+          aria-describedby={descrito}
+          className="inline-flex self-start overflow-hidden rounded-lg border border-borde"
         >
           {opcionesDePregunta(p).map((opcion) => (
-            <label key={opcion} className="flex min-h-11 cursor-pointer items-center gap-2 text-base">
+            <label
+              key={opcion}
+              className={
+                "flex min-h-11 min-w-20 cursor-pointer items-center justify-center px-5 text-base " +
+                "font-medium text-texto not-last:border-r not-last:border-borde " +
+                "has-checked:bg-primario has-checked:text-white " +
+                "has-focus-visible:outline-3 has-focus-visible:-outline-offset-4 has-focus-visible:outline-foco"
+              }
+            >
               <input
                 type="radio"
                 name={id}
                 value={opcion}
                 checked={valor === opcion}
                 onChange={() => alResponder(opcion)}
-                className="size-5 accent-primario focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                className="sr-only"
               />
               {opcion}
             </label>
@@ -130,6 +173,7 @@ function CampoVistaPrevia({
           id={id}
           value={valor}
           aria-required={requerido}
+          aria-describedby={descrito}
           onChange={(e) => alResponder(e.target.value)}
           className={claseCampo}
         >
@@ -157,7 +201,7 @@ function CampoVistaPrevia({
     return (
       <div className="flex flex-col gap-2">
         <Etiqueta pregunta={p} htmlFor={id} />
-        <textarea id={id} rows={3} aria-required={requerido} className={claseCampo} />
+        <textarea id={id} rows={3} aria-required={requerido} aria-describedby={descrito} className={claseCampo} />
       </div>
     );
   }
@@ -166,7 +210,7 @@ function CampoVistaPrevia({
     return (
       <div className="flex flex-col gap-2">
         <Etiqueta pregunta={p} htmlFor={id} />
-        <input id={id} type="date" aria-required={requerido} className={`${claseCampo} sm:w-56`} />
+        <input id={id} type="date" aria-required={requerido} aria-describedby={descrito} className={`${claseCampo} sm:w-56`} />
       </div>
     );
   }
@@ -185,6 +229,7 @@ function CampoVistaPrevia({
           type="text"
           inputMode={numerico ? "decimal" : undefined}
           aria-required={requerido}
+          aria-describedby={descrito}
           className={`${claseCampo} ${numerico ? "sm:w-56" : ""}`.trim()}
         />
         {p.formato === "porcentaje" && (

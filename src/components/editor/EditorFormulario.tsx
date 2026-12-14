@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
-import { Button } from "@/components/ui";
+import { Button, Dialogo, IconoLapiz, IconoMas, Insignia } from "@/components/ui";
 import { generarId } from "@/lib/id";
 import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
+import { origenesPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
-import type { Formulario } from "@/lib/template/schema";
+import type { Formulario, Pregunta } from "@/lib/template/schema";
 import { CampoNombre } from "./CampoNombre";
+import { BotonAgregar, BotonIcono } from "./botones";
 import { EditorSeccion, type AccionesSeccion, type Edicion } from "./EditorSeccion";
+import { FormularioPregunta } from "./FormularioPregunta";
 import { estadoInicial, reducirEditor } from "./estado";
 import { idBoton } from "./TarjetaPregunta";
 
@@ -19,7 +22,7 @@ const RENOMBRAR_FORMULARIO = "formulario";
 const ID_AVISO = "aviso-editor";
 
 const enlaceVolver =
-  "inline-flex min-h-11 items-center text-base font-semibold text-primario underline " +
+  "inline-flex min-h-11 items-center text-base font-semibold text-texto underline " +
   "underline-offset-4 hover:text-primario-hover " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco";
 
@@ -33,6 +36,8 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   /** Id de la sección (o "formulario") cuyo nombre se está cambiando. */
   const [renombrando, setRenombrando] = useState<string | null>(null);
+  /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
+  const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
   // Foco a mover después del próximo render (al cerrar un formulario o mover algo).
   const focoPendiente = useRef<string | null>(null);
@@ -130,17 +135,6 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
       setRenombrando(null);
       setEdicion({ tipo: "editar", preguntaId });
     },
-    cerrarEdicion: (focoEn) => {
-      setEdicion(null);
-      enfocar(focoEn);
-    },
-    guardarPregunta: (seccionId, pregunta, esNueva) => {
-      cambiar((f) =>
-        esNueva ? op.agregarPregunta(f, seccionId, pregunta) : op.actualizarPregunta(f, pregunta),
-      );
-      setEdicion(null);
-      enfocar(idBoton("editar", pregunta.id));
-    },
     moverPregunta: (pregunta, direccion) => {
       cambiar((f) => op.moverPregunta(f, pregunta.id, direccion));
       enfocar(idBoton(direccion === "arriba" ? "subir" : "bajar", pregunta.id));
@@ -157,21 +151,30 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     },
   };
 
+  function guardarPregunta(seccionId: string, pregunta: Pregunta, esNueva: boolean) {
+    cambiar((f) =>
+      esNueva ? op.agregarPregunta(f, seccionId, pregunta) : op.actualizarPregunta(f, pregunta),
+    );
+    setEdicion(null);
+    enfocar(idBoton("editar", pregunta.id));
+  }
+
   function agregarSeccion() {
     const nuevaId = generarId();
+    setNuevas((n) => new Set(n).add(nuevaId));
     cambiar((f) => op.agregarSeccion(f, nuevaId));
     setEdicion(null);
     setRenombrando(nuevaId);
   }
 
   if (!estado.cargado) {
-    return <p className="text-base text-texto-suave">Cargando formulario…</p>;
+    return <p className="p-6 text-base text-texto-suave">Cargando formulario…</p>;
   }
 
   const formulario = estado.formulario;
   if (!formulario) {
     return (
-      <div className="flex flex-col items-start gap-4">
+      <div className="flex flex-col items-start gap-4 p-6">
         <h1 className="text-3xl font-bold text-texto">No encontramos este formulario</h1>
         <p className="text-base text-texto-suave">
           Puede que se haya eliminado o que se haya creado en otro navegador.
@@ -189,84 +192,109 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
       ? "Guardando…"
       : estado.version > 0
         ? "Cambios guardados"
-        : "Los cambios se guardan solos.";
+        : "Guardado automáticamente";
+
+  // Datos de la ventana de la pregunta (nueva o en edición).
+  const seccionEdicion =
+    edicion &&
+    formulario.secciones.find((s) =>
+      edicion.tipo === "nueva"
+        ? s.id === edicion.seccionId
+        : s.preguntas.some((p) => p.id === edicion.preguntaId),
+    );
+  const preguntaEdicion =
+    edicion?.tipo === "editar"
+      ? seccionEdicion?.preguntas.find((p) => p.id === edicion.preguntaId)
+      : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <Link href="/formularios" className={`${enlaceVolver} self-start`}>
-          ← Volver a mis formularios
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold text-texto">{formulario.titulo}</h1>
-          <Button
+    <div className="flex flex-1 flex-col">
+      <header className="sticky top-0 z-10 border-b border-borde-suave bg-superficie">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
+          <Link
+            href="/formularios"
+            className="rounded text-xl font-bold text-texto focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foco"
+          >
+            RenderKYC
+            <span className="sr-only">: volver a mis formularios</span>
+          </Link>
+          <span aria-hidden="true" className="text-xl text-decorativo-suave">
+            /
+          </span>
+          <h1 className="min-w-0 text-lg font-semibold text-texto">{formulario.titulo}</h1>
+          <BotonIcono
             id={idBoton("nombre", RENOMBRAR_FORMULARIO)}
-            variante="secundario"
-            className="px-3"
             aria-label="Cambiar nombre del formulario"
             onClick={() => {
               setEdicion(null);
               setRenombrando(RENOMBRAR_FORMULARIO);
             }}
           >
-            Cambiar nombre
-          </Button>
-        </div>
-        {renombrando === RENOMBRAR_FORMULARIO && (
-          <CampoNombre
-            label="Nombre del formulario"
-            inicial={formulario.titulo}
-            mensajeVacio="Escribe el nombre del formulario."
-            alGuardar={(n) => {
-              cambiar((f) => op.renombrarFormulario(f, n));
-              setRenombrando(null);
-              enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
-            }}
-            alCancelar={() => {
-              setRenombrando(null);
-              enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
-            }}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <p className="text-base font-semibold text-texto-suave">
-            {ETIQUETAS_PERSONA[formulario.tipoPersona]}
-          </p>
+            <IconoLapiz />
+          </BotonIcono>
+          <Insignia>{ETIQUETAS_PERSONA[formulario.tipoPersona]}</Insignia>
           <p
             role="status"
-            className={`text-base ${estado.errorGuardado ? "font-semibold text-peligro" : "text-texto-suave"}`}
+            className={
+              "rounded-full px-3 py-0.5 text-sm " +
+              (estado.errorGuardado
+                ? "border border-peligro bg-peligro-claro font-semibold text-peligro"
+                : "bg-gris-claro text-texto-suave")
+            }
           >
             {textoEstado}
           </p>
         </div>
+        {renombrando === RENOMBRAR_FORMULARIO && (
+          <div className="px-6 pb-4">
+            <CampoNombre
+              label="Nombre del formulario"
+              inicial={formulario.titulo}
+              mensajeVacio="Escribe el nombre del formulario."
+              alGuardar={(n) => {
+                cambiar((f) => op.renombrarFormulario(f, n));
+                setRenombrando(null);
+                enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
+              }}
+              alCancelar={() => {
+                setRenombrando(null);
+                enfocar(idBoton("nombre", RENOMBRAR_FORMULARIO));
+              }}
+            />
+          </div>
+        )}
+        {estado.aviso && (
+          <div className="px-6 pb-4">
+            <div
+              id={ID_AVISO}
+              role="alert"
+              tabIndex={-1}
+              className={
+                "flex flex-wrap items-center justify-between gap-3 rounded-lg border " +
+                "border-peligro bg-peligro-claro p-4 " +
+                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+              }
+            >
+              <p className="text-base font-medium text-texto">{estado.aviso}</p>
+              <Button
+                variante="secundario"
+                onClick={() => {
+                  dispatch({ tipo: "cerrar_aviso" });
+                  enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
+                }}
+              >
+                Entendido
+              </Button>
+            </div>
+          </div>
+        )}
       </header>
 
-      {estado.aviso && (
-        <div
-          id={ID_AVISO}
-          role="alert"
-          tabIndex={-1}
-          className={
-            "flex scroll-mt-6 flex-wrap items-center justify-between gap-3 rounded-lg border-2 " +
-            "border-peligro bg-peligro-claro p-4 " +
-            "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
-          }
+      <div className="grid flex-1 lg:grid-cols-[minmax(22rem,30rem)_1fr]">
+        <section
+          aria-label="Secciones y preguntas"
+          className="flex flex-col gap-3 border-borde-suave p-6 lg:border-r"
         >
-          <p className="text-base font-medium text-texto">{estado.aviso}</p>
-          <Button
-            variante="secundario"
-            onClick={() => {
-              dispatch({ tipo: "cerrar_aviso" });
-              enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
-            }}
-          >
-            Entendido
-          </Button>
-        </div>
-      )}
-
-      <div className="grid items-start gap-8 lg:grid-cols-2">
-        <section aria-label="Secciones y preguntas" className="flex flex-col gap-5">
           {formulario.secciones.length === 0 && (
             <p className="text-base text-texto-suave">
               El formulario no tiene secciones. Agrega la primera.
@@ -278,33 +306,50 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
               formulario={formulario}
               seccion={seccion}
               indice={i}
-              edicion={edicion}
               renombrando={renombrando === seccion.id}
+              abiertaInicial={i === 0 || nuevas.has(seccion.id)}
               acciones={acciones}
             />
           ))}
-          <div>
-            <Button id="btn-agregar-seccion" onClick={agregarSeccion}>
-              <span aria-hidden="true">+</span> Agregar sección
-            </Button>
-          </div>
+          <BotonAgregar id="btn-agregar-seccion" onClick={agregarSeccion}>
+            <IconoMas />
+            Agregar sección
+          </BotonAgregar>
         </section>
 
         <section
           aria-label="Vista previa"
           tabIndex={0}
           className={
-            "flex flex-col gap-3 rounded-xl lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto " +
-            "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            "bg-fondo-vista p-6 lg:p-12 " +
+            "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foco"
           }
         >
-          <p className="text-base text-texto-suave">
-            <strong className="text-texto">Vista previa.</strong> Así se verá el formulario.
-            Puedes probar las respuestas; no se guardan.
-          </p>
-          <VistaPrevia formulario={formulario} />
+          <div className="mx-auto max-w-3xl">
+            <VistaPrevia formulario={formulario} />
+          </div>
         </section>
       </div>
+
+      <Dialogo
+        abierto={Boolean(seccionEdicion)}
+        titulo={edicion?.tipo === "editar" ? "Editar pregunta" : "Nueva pregunta"}
+        subtitulo={seccionEdicion ? `Sección: ${seccionEdicion.titulo}` : undefined}
+        alCerrar={() => setEdicion(null)}
+      >
+        {seccionEdicion && (
+          <FormularioPregunta
+            key={preguntaEdicion?.id ?? "nueva"}
+            inicial={preguntaEdicion}
+            origenes={origenesPosibles(
+              formulario,
+              preguntaEdicion ? { preguntaId: preguntaEdicion.id } : { seccionId: seccionEdicion.id },
+            )}
+            alGuardar={(p) => guardarPregunta(seccionEdicion.id, p, !preguntaEdicion)}
+            alCancelar={() => setEdicion(null)}
+          />
+        )}
+      </Dialogo>
     </div>
   );
 }

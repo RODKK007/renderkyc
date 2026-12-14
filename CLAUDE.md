@@ -55,10 +55,12 @@ sacrificar calidad. La IA se usa principalmente en el PROCESO de desarrollo
   fondos), todas con soporte para la opción "Otra, especifique" con texto
   libre. Se agrega también el campo condicional (mostrar/ocultar una
   pregunta según la respuesta de otra), necesario para el caso de PEP.
-- La edición de preguntas (agregar/editar) no es una ventana ni ruta aparte:
-  el formulario de la pregunta se abre en línea, dentro del mismo editor,
-  justo debajo de la pregunta (o al final de la sección si es una pregunta
-  nueva).
+- La edición de preguntas (agregar/editar) se hace en una ventana emergente
+  sobre el editor (no en una ruta aparte), como en
+  `docs/design-reference/4-editar-pregunta.png`: el foco queda dentro de la
+  ventana, Escape la cierra sin guardar y, al cerrarse, el foco vuelve al
+  botón que la abrió. (Decisión del director, 14 dic 2026; reemplaza la
+  versión anterior "en línea, debajo de la pregunta".)
 - Fuera de alcance para esta entrega — documentar en el modelo de datos como
   extensión futura, no construir interfaz: grupo de campos repetible
   (accionistas, beneficiarios finales, representantes legales de persona

@@ -56,7 +56,8 @@ function DialogoAbierto({ titulo, subtitulo, alCerrar, children, ancho = "max-w-
         alCerrar();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        // Si el contenido ya atendió Escape (p. ej. un formulario), no repetir.
+        if (e.key === "Escape" && !e.defaultPrevented) {
           e.preventDefault();
           e.stopPropagation();
           alCerrar();

@@ -26,3 +26,32 @@ describe("describirPregunta", () => {
     ).toBe("Lista de opciones · 3 opciones · con «Otra, especifique»");
   });
 });
+
+import { OPCIONES_TIPO, opcionDePregunta } from "@/lib/template/etiquetas";
+
+describe("opciones de tipo de pregunta (8 en pantalla, 5 tipos en el modelo)", () => {
+  it("ofrece las 8 opciones de la referencia, en orden", () => {
+    expect(OPCIONES_TIPO.map((o) => o.etiqueta)).toEqual([
+      "Texto corto",
+      "Párrafo",
+      "Numérico",
+      "Moneda",
+      "Porcentaje",
+      "Fecha",
+      "Sí o no",
+      "Lista de opciones",
+    ]);
+  });
+
+  it("numérico, moneda y porcentaje son texto corto con formato", () => {
+    const moneda = OPCIONES_TIPO.find((o) => o.etiqueta === "Moneda")!;
+    expect(moneda).toMatchObject({ tipo: "texto_corto", formato: "moneda" });
+    expect(OPCIONES_TIPO.find((o) => o.etiqueta === "Texto corto")!.formato).toBeUndefined();
+  });
+
+  it("encuentra la opción de una pregunta guardada", () => {
+    expect(opcionDePregunta("texto_corto", "porcentaje").etiqueta).toBe("Porcentaje");
+    expect(opcionDePregunta("texto_corto", undefined).etiqueta).toBe("Texto corto");
+    expect(opcionDePregunta("si_no", undefined).etiqueta).toBe("Sí o no");
+  });
+});

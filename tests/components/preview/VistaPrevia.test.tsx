@@ -59,7 +59,9 @@ describe("VistaPrevia", () => {
     expect(screen.queryByLabelText(/^Cargo público/)).not.toBeInTheDocument();
 
     await userEvent.click(within(pep).getByRole("radio", { name: "Sí" }));
-    expect(screen.getByLabelText(/^Cargo público/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Cargo público/)).toHaveAccessibleDescription(
+      /^Este campo aparece solo porque la respuesta a «¿Es usted una persona expuesta.*» es «Sí»\.$/,
+    );
 
     await userEvent.click(within(pep).getByRole("radio", { name: "No" }));
     expect(screen.queryByLabelText(/^Cargo público/)).not.toBeInTheDocument();

@@ -48,6 +48,12 @@ async function abrir(formulario: Formulario | null = fixture()) {
   return { almacen, editor, vista };
 }
 
+/** Las secciones empiezan plegadas (salvo la primera): despliega una por su título. */
+async function desplegar(titulo: string) {
+  const boton = screen.getByRole("button", { name: new RegExp(`^${titulo}`), expanded: false });
+  await userEvent.click(boton);
+}
+
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -57,8 +63,8 @@ afterEach(() => vi.restoreAllMocks());
 describe("EditorFormulario", () => {
   it("muestra las secciones en el editor y en la vista previa", async () => {
     const { editor, vista } = await abrir();
-    expect(within(editor()).getByRole("heading", { name: "1. Datos" })).toBeInTheDocument();
-    expect(within(editor()).getByRole("heading", { name: "2. PEP" })).toBeInTheDocument();
+    expect(within(editor()).getByRole("region", { name: "Datos" })).toBeInTheDocument();
+    expect(within(editor()).getByRole("region", { name: "PEP" })).toBeInTheDocument();
     expect(within(vista()).getByRole("heading", { name: "2. PEP" })).toBeInTheDocument();
     expect(screen.getByText("Persona natural")).toBeInTheDocument();
   });
@@ -84,9 +90,7 @@ describe("EditorFormulario", () => {
     await userEvent.clear(campo);
     await userEvent.type(campo, "Datos del cliente{Enter}");
 
-    expect(
-      within(editor()).getByRole("heading", { name: "1. Datos del cliente" }),
-    ).toBeInTheDocument();
+    expect(within(editor()).getByRole("region", { name: "Datos del cliente" })).toBeInTheDocument();
     expect(
       within(vista()).getByRole("heading", { name: "1. Datos del cliente" }),
     ).toBeInTheDocument();
@@ -109,29 +113,49 @@ describe("EditorFormulario", () => {
     );
   });
 
-  it("abre el formulario de una pregunta nueva al final de la sección", async () => {
+  it("las secciones se pliegan y despliegan; la primera empieza abierta", async () => {
+    const { editor } = await abrir();
+    expect(within(editor()).getByText("Nombre")).toBeVisible();
+    expect(within(editor()).queryByText("¿Es PEP?")).not.toBeInTheDocument();
+    await desplegar("PEP");
+    expect(within(editor()).getByText("¿Es PEP?")).toBeVisible();
+    expect(screen.getByRole("button", { name: /^PEP/, expanded: true })).toBeInTheDocument();
+  });
+
+  it("agrega una pregunta en una ventana, al final de la sección", async () => {
     const { editor, vista } = await abrir();
-    await userEvent.click(
-      within(editor()).getByRole("button", { name: "Agregar pregunta a «Datos»" }),
-    );
-    const seccion = within(editor()).getByRole("region", { name: "1. Datos" });
-    const form = within(seccion).getByRole("form", { name: "Nueva pregunta" });
-    const tarjeta = within(seccion).getByText("Nombre");
-    expect(tarjeta.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const agregar = within(editor()).getByRole("button", { name: "Agregar pregunta a «Datos»" });
+    await userEvent.click(agregar);
+    const dialogo = screen.getByRole("dialog", { name: "Nueva pregunta" });
+    expect(dialogo).toHaveAccessibleDescription("Sección: Datos");
+    expect(within(dialogo).getByLabelText("Texto de la pregunta")).toHaveFocus();
 
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Teléfono");
     await userEvent.click(screen.getByRole("button", { name: "Guardar pregunta" }));
 
-    expect(within(seccion).queryByRole("form")).not.toBeInTheDocument();
-    expect(within(seccion).getByText("Teléfono")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const seccion = within(editor()).getByRole("region", { name: "Datos" });
+    const textos = within(seccion).getAllByRole("listitem").map((li) => li.querySelector("p")?.textContent);
+    expect(textos).toEqual(["Nombre", "Teléfono"]);
     expect(within(vista()).getByLabelText(/^Teléfono/)).toBeInTheDocument();
+    expect(within(editor()).getByRole("button", { name: "Editar «Teléfono»" })).toHaveFocus();
   });
 
-  it("abre la edición justo debajo de la pregunta y guarda los cambios", async () => {
+  it("Escape cierra la ventana sin guardar y devuelve el foco", async () => {
+    const { editor } = await abrir();
+    const agregar = within(editor()).getByRole("button", { name: "Agregar pregunta a «Datos»" });
+    await userEvent.click(agregar);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(agregar).toHaveFocus();
+  });
+
+  it("edita una pregunta en una ventana y guarda los cambios", async () => {
     const { editor } = await abrir();
     await userEvent.click(within(editor()).getByRole("button", { name: "Editar «Nombre»" }));
-    const item = within(editor()).getByText("Nombre").closest("li")!;
-    expect(within(item).getByRole("form", { name: "Editar pregunta" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Editar pregunta" })).toHaveAccessibleDescription(
+      "Sección: Datos",
+    );
 
     const texto = screen.getByLabelText("Texto de la pregunta");
     await userEvent.clear(texto);
@@ -142,11 +166,13 @@ describe("EditorFormulario", () => {
 
   it("muestra de qué depende una pregunta condicional", async () => {
     const { editor } = await abrir();
+    await desplegar("PEP");
     expect(within(editor()).getByText("Se muestra si «¿Es PEP?» es «Sí»")).toBeInTheDocument();
   });
 
   it("al eliminar una pregunta avisa qué condiciones se quitaron", async () => {
     const { editor } = await abrir();
+    await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
     expect(window.confirm).toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("«Cargo público»");
@@ -155,6 +181,7 @@ describe("EditorFormulario", () => {
 
   it("lleva el foco al aviso y, al cerrarlo, a «Agregar pregunta» de esa sección", async () => {
     const { editor } = await abrir();
+    await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
     expect(screen.getByRole("alert")).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
@@ -173,6 +200,7 @@ describe("EditorFormulario", () => {
 
   it("vuelve a llevar el foco al aviso si se repite el mismo aviso", async () => {
     const { editor } = await abrir();
+    await desplegar("PEP");
     const subir = within(editor()).getByRole("button", { name: "Subir «Cargo público»" });
     await userEvent.click(subir);
     subir.focus();
@@ -189,6 +217,7 @@ describe("EditorFormulario", () => {
 
   it("explica por qué no se puede mover una pregunta", async () => {
     const { editor } = await abrir();
+    await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Subir «Cargo público»" }));
     expect(screen.getByRole("alert")).toHaveTextContent("No se puede mover");
     await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
@@ -198,7 +227,7 @@ describe("EditorFormulario", () => {
   it("agrega una sección nueva lista para ponerle nombre", async () => {
     const { editor } = await abrir();
     await userEvent.click(screen.getByRole("button", { name: "Agregar sección" }));
-    expect(within(editor()).getByRole("heading", { name: "3. Nueva sección" })).toBeInTheDocument();
+    expect(within(editor()).getByRole("region", { name: "Nueva sección" })).toBeInTheDocument();
     expect(screen.getByLabelText("Nombre de la sección")).toHaveFocus();
   });
 
@@ -207,8 +236,8 @@ describe("EditorFormulario", () => {
     await userEvent.click(
       within(editor()).getByRole("button", { name: "Eliminar sección «Datos»" }),
     );
-    expect(within(editor()).queryByRole("heading", { name: /Datos/ })).not.toBeInTheDocument();
-    expect(within(editor()).getByRole("heading", { name: "1. PEP" })).toBeInTheDocument();
+    expect(within(editor()).queryByRole("region", { name: "Datos" })).not.toBeInTheDocument();
+    expect(within(editor()).getByRole("region", { name: "PEP" })).toBeInTheDocument();
   });
 
   it("cambia el nombre del formulario", async () => {

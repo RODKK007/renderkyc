@@ -55,6 +55,7 @@ describe("DialogoDescarga", () => {
     "si el PDF no se puede generar, lo dice y deja volver a intentar",
     { timeout: 20_000 },
     async () => {
+      const consola = vi.spyOn(console, "error").mockImplementation(() => {});
       vi.mocked(descargarArchivo).mockImplementationOnce(() => {
         throw new Error("falla");
       });
@@ -74,6 +75,8 @@ describe("DialogoDescarga", () => {
       expect(
         screen.getByRole("button", { name: "Descargar PDF rellenable" }),
       ).toBeEnabled();
+      // Queda rastro para soporte (sin datos del formulario).
+      expect(consola).toHaveBeenCalledWith("No se pudo generar el PDF", expect.any(Error));
     },
   );
 });

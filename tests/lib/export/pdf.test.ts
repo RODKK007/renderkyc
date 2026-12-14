@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument, PDFDropdown, PDFRadioGroup, PDFTextField } from "pdf-lib";
-import { generarPdf } from "@/lib/export/pdf";
+import {
+  PDFDocument,
+  PDFDropdown,
+  PDFHexString,
+  PDFName,
+  PDFRadioGroup,
+  PDFString,
+  PDFTextField,
+  StandardFonts,
+} from "pdf-lib";
+import { generarPdf, partir } from "@/lib/export/pdf";
 import type { Formulario, Pregunta } from "@/lib/template/schema";
 
 // Datos inventados, sin personas reales.
@@ -15,12 +24,46 @@ const f: Formulario = {
       id: "s1",
       titulo: "Datos personales",
       preguntas: [
-        { id: "nombre", texto: "Nombre completo", tipo: "texto_corto", obligatoria: true },
-        { id: "ingreso", texto: "Ingreso mensual", tipo: "texto_corto", formato: "moneda", obligatoria: false },
-        { id: "dir", texto: "Dirección de residencia", tipo: "parrafo", obligatoria: true },
-        { id: "nac", texto: "Fecha de nacimiento", tipo: "fecha", obligatoria: true },
-        { id: "pais", texto: "País", tipo: "lista_opciones", listaPredefinida: "pais", permiteOtra: true, obligatoria: true },
-        { id: "color", texto: "Color favorito", tipo: "lista_opciones", opciones: ["Rojo", "Azul"], obligatoria: false },
+        {
+          id: "nombre",
+          texto: "Nombre completo",
+          tipo: "texto_corto",
+          obligatoria: true,
+        },
+        {
+          id: "ingreso",
+          texto: "Ingreso mensual",
+          tipo: "texto_corto",
+          formato: "moneda",
+          obligatoria: false,
+        },
+        {
+          id: "dir",
+          texto: "Dirección de residencia",
+          tipo: "parrafo",
+          obligatoria: true,
+        },
+        {
+          id: "nac",
+          texto: "Fecha de nacimiento",
+          tipo: "fecha",
+          obligatoria: true,
+        },
+        {
+          id: "pais",
+          texto: "País",
+          tipo: "lista_opciones",
+          listaPredefinida: "pais",
+          permiteOtra: true,
+          obligatoria: true,
+        },
+        {
+          id: "color",
+          texto: "Color favorito",
+          tipo: "lista_opciones",
+          opciones: ["Rojo", "Azul"],
+          obligatoria: false,
+        },
       ],
     },
     {
@@ -28,14 +71,22 @@ const f: Formulario = {
       titulo: "PEP",
       preguntas: [
         { id: "pep", texto: "¿Es PEP?", tipo: "si_no", obligatoria: true },
-        { id: "cargo", texto: "Cargo", tipo: "texto_corto", obligatoria: true, condicion: { preguntaId: "pep", valorEsperado: "Sí" } },
+        {
+          id: "cargo",
+          texto: "Cargo",
+          tipo: "texto_corto",
+          obligatoria: true,
+          condicion: { preguntaId: "pep", valorEsperado: "Sí" },
+        },
       ],
     },
   ],
 };
 
-const leer = async (formulario = f) => PDFDocument.load(await generarPdf(formulario));
-const campo = async (nombre: string) => (await leer()).getForm().getField(nombre);
+const leer = async (formulario = f) =>
+  PDFDocument.load(await generarPdf(formulario));
+const campo = async (nombre: string) =>
+  (await leer()).getForm().getField(nombre);
 
 describe("generarPdf", () => {
   it("es un PDF con el título del formulario y en español", async () => {
@@ -81,9 +132,15 @@ describe("generarPdf", () => {
 
   it("pasa a una página nueva cuando no caben las preguntas", async () => {
     const muchas: Pregunta[] = Array.from({ length: 60 }, (_, i) => ({
-      id: `p${i}`, texto: `Pregunta ${i}`, tipo: "parrafo", obligatoria: false,
+      id: `p${i}`,
+      texto: `Pregunta ${i}`,
+      tipo: "parrafo",
+      obligatoria: false,
     }));
-    const doc = await leer({ ...f, secciones: [{ id: "s", titulo: "Larga", preguntas: muchas }] });
+    const doc = await leer({
+      ...f,
+      secciones: [{ id: "s", titulo: "Larga", preguntas: muchas }],
+    });
     expect(doc.getPageCount()).toBeGreaterThan(3);
     expect(doc.getForm().getFields()).toHaveLength(60);
   });
@@ -92,9 +149,21 @@ describe("generarPdf", () => {
     const raro: Formulario = {
       ...f,
       titulo: "Formulario 😀 ≥ 中文",
-      secciones: [{ id: "s", titulo: "Sección ✓", preguntas: [
-        { id: "x", texto: "¿Ingresos ≥ B/. 10 000? 😀", tipo: "lista_opciones", opciones: ["Sí ✓", "No ✗"], obligatoria: false },
-      ] }],
+      secciones: [
+        {
+          id: "s",
+          titulo: "Sección ✓",
+          preguntas: [
+            {
+              id: "x",
+              texto: "¿Ingresos ≥ B/. 10 000? 😀",
+              tipo: "lista_opciones",
+              opciones: ["Sí ✓", "No ✗"],
+              obligatoria: false,
+            },
+          ],
+        },
+      ],
     };
     const doc = await leer(raro);
     expect(doc.getForm().getFields()).toHaveLength(1);
@@ -103,5 +172,144 @@ describe("generarPdf", () => {
   it("también sirve para un formulario sin secciones", async () => {
     const doc = await leer({ ...f, secciones: [] });
     expect(doc.getPageCount()).toBe(1);
+  });
+
+  it("cada campo lleva el texto de su pregunta como descripción (lectores de pantalla)", async () => {
+    const tu = (await campo("nombre")).acroField.dict.get(PDFName.of("TU"));
+    expect((tu as PDFHexString | PDFString).decodeText()).toBe(
+      "Nombre completo",
+    );
+    const otra = (await campo("pais-otra")).acroField.dict.get(
+      PDFName.of("TU"),
+    );
+    expect((otra as PDFHexString).decodeText()).toBe("País: especifique");
+  });
+
+  it("una opción larga ocupa varias líneas y empuja la fila siguiente", async () => {
+    const larga =
+      "Conservador: prefiero preservar mi capital aunque la ganancia sea baja y estable en el tiempo";
+    const doc = await leer({
+      ...f,
+      secciones: [
+        {
+          id: "s",
+          titulo: "Perfil",
+          preguntas: [
+            {
+              id: "perfil",
+              texto: "Perfil",
+              tipo: "lista_opciones",
+              opciones: [larga, "B", "C"],
+              obligatoria: false,
+            },
+          ],
+        },
+      ],
+    });
+    const ys = (doc.getForm().getField("perfil") as PDFRadioGroup).acroField
+      .getWidgets()
+      .map((w) => w.getRectangle().y);
+    // C (fila 2, columna 1) queda debajo de la opción larga, a más de una fila simple.
+    expect(ys[0] - ys[2]).toBeGreaterThan(18);
+  });
+
+  it("opciones que quedan iguales o vacías al limpiarlas no rompen el PDF", async () => {
+    const doc = await leer({
+      ...f,
+      secciones: [
+        {
+          id: "s",
+          titulo: "S",
+          preguntas: [
+            {
+              id: "x",
+              texto: "Marca",
+              tipo: "lista_opciones",
+              opciones: ["✓", "✗", "Sí ✓", "Sí"],
+              obligatoria: false,
+            },
+          ],
+        },
+      ],
+    });
+    const opciones = (
+      doc.getForm().getField("x") as PDFRadioGroup
+    ).getOptions();
+    expect(new Set(opciones).size).toBe(opciones.length);
+    expect(opciones.every((o) => o.trim() !== "")).toBe(true);
+  });
+
+  it("el párrafo ajusta el tamaño de letra al texto (todo queda a la vista)", async () => {
+    const dir = (await campo("dir")) as PDFTextField;
+    expect(dir.acroField.getDefaultAppearance()).toMatch(/ 0 Tf/);
+    // Los campos de una línea mantienen su tamaño fijo.
+    const nombre = (await campo("nombre")) as PDFTextField;
+    expect(nombre.acroField.getDefaultAppearance()).toMatch(/ 10 Tf/);
+  });
+
+  it("listas de hasta 12 opciones (como origen de fondos) salen como casillas", async () => {
+    const doc = await leer({
+      ...f,
+      secciones: [
+        {
+          id: "s",
+          titulo: "S",
+          preguntas: [
+            {
+              id: "of",
+              texto: "Origen",
+              tipo: "lista_opciones",
+              listaPredefinida: "origen_fondos",
+              permiteOtra: true,
+              obligatoria: true,
+            },
+          ],
+        },
+      ],
+    });
+    expect(doc.getForm().getField("of")).toBeInstanceOf(PDFRadioGroup);
+  });
+
+  it("una pregunta más alta que una página continúa en la siguiente sin pisar el pie", async () => {
+    const enorme = Array.from({ length: 900 }, (_, i) => `palabra${i}`).join(
+      " ",
+    );
+    const doc = await leer({
+      ...f,
+      secciones: [
+        {
+          id: "s",
+          titulo: "S",
+          preguntas: [
+            { id: "e", texto: enorme, tipo: "texto_corto", obligatoria: false },
+          ],
+        },
+      ],
+    });
+    const rect = (doc.getForm().getField("e") as PDFTextField).acroField
+      .getWidgets()[0]
+      .getRectangle();
+    expect(rect.y).toBeGreaterThanOrEqual(90);
+    expect(doc.getPageCount()).toBeGreaterThan(1);
+  });
+});
+
+describe("partir", () => {
+  it("corta por caracteres una palabra más ancha que el espacio", async () => {
+    const fuente = await (
+      await PDFDocument.create()
+    ).embedFont(StandardFonts.Helvetica);
+    const lineas = partir(
+      "https://www.empresa-ejemplo-muy-larga.com.pa/contacto/servicios/consulta",
+      fuente,
+      10,
+      120,
+    );
+    expect(lineas.length).toBeGreaterThan(1);
+    for (const l of lineas)
+      expect(fuente.widthOfTextAtSize(l, 10)).toBeLessThanOrEqual(120);
+    expect(lineas.join("")).toBe(
+      "https://www.empresa-ejemplo-muy-larga.com.pa/contacto/servicios/consulta",
+    );
   });
 });

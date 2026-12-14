@@ -35,7 +35,9 @@ export function DialogoDescarga({
         await generarPdf(formulario),
         "application/pdf",
       );
-    } catch {
+    } catch (error) {
+      // Para soporte: el error técnico, sin datos del formulario.
+      console.error("No se pudo generar el PDF", error);
       setErrorPdf(true);
     } finally {
       setPreparandoPdf(false);

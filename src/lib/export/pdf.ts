@@ -1,7 +1,11 @@
 import {
   PDFDocument,
+  PDFHexString,
+  PDFName,
   StandardFonts,
   rgb,
+  type PDFField,
+  type PDFTextField,
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
@@ -39,7 +43,10 @@ const ALTO_CAMPO = 20;
 const ALTO_PARRAFO = 64;
 const RADIO = 11;
 // Hasta cuántas opciones se muestran como casillas; más, como lista desplegable.
-const MAX_CASILLAS = 8;
+// 12 cubre las listas preparadas medianas (origen de fondos) para que en
+// papel se vean sus opciones; los países van en lista desplegable.
+const MAX_CASILLAS = 12;
+const INTERLINEA_OPCION = 12;
 
 // Sustitutos legibles para símbolos frecuentes que la fuente estándar no tiene.
 const SUSTITUTOS: Record<string, string> = {
@@ -87,8 +94,8 @@ function crearLimpiador(fuente: PDFFont) {
       .trim();
 }
 
-/** Parte un texto en líneas que caben en `ancho`. */
-function partir(
+/** Parte un texto en líneas que caben en `ancho` (corta por letras una palabra demasiado larga). */
+export function partir(
   texto: string,
   fuente: PDFFont,
   tam: number,
@@ -96,23 +103,53 @@ function partir(
 ): string[] {
   const lineas: string[] = [];
   let actual = "";
+  const cabe = (t: string) => fuente.widthOfTextAtSize(t, tam) <= ancho;
   for (const palabra of texto.split(" ")) {
     const prueba = actual ? `${actual} ${palabra}` : palabra;
-    if (fuente.widthOfTextAtSize(prueba, tam) <= ancho || !actual) {
+    if (cabe(prueba)) {
       actual = prueba;
-    } else {
-      lineas.push(actual);
-      actual = palabra;
+      continue;
+    }
+    if (actual) lineas.push(actual);
+    actual = palabra;
+    // Una palabra que no cabe sola (una dirección web, un número largo).
+    while (!cabe(actual)) {
+      let corte = 1;
+      while (corte < actual.length && cabe(actual.slice(0, corte + 1))) corte++;
+      lineas.push(actual.slice(0, corte));
+      actual = actual.slice(corte);
     }
   }
   if (actual) lineas.push(actual);
   return lineas.length ? lineas : [""];
 }
 
+/**
+ * Opciones distintas y no vacías: al limpiar caracteres dos opciones pueden
+ * quedar iguales (o vacías) y en un grupo de casillas se marcarían juntas.
+ */
+function unicas(opciones: string[]): string[] {
+  const vistas = new Set<string>();
+  return opciones.map((o, i) => {
+    let valor = o || `Opción ${i + 1}`;
+    for (let n = 2; vistas.has(valor); n++)
+      valor = `${o || `Opción ${i + 1}`} (${n})`;
+    vistas.add(valor);
+    return valor;
+  });
+}
+
+/** Descripción del campo (TU): es lo que leen los lectores de pantalla. */
+function describir(campo: PDFField, texto: string) {
+  campo.acroField.dict.set(PDFName.of("TU"), PDFHexString.fromText(texto));
+}
+
 /** Nombre de campo válido en un PDF (el punto separa jerarquías). */
 const nombreCampo = (id: string) => id.replace(/\./g, "_");
 
-export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>> {
+export async function generarPdf(
+  f: Formulario,
+): Promise<Uint8Array<ArrayBuffer>> {
   const doc = await PDFDocument.create();
   doc.setTitle(f.titulo, { showInWindowTitleBar: true });
   doc.setLanguage("es-PA");
@@ -127,6 +164,7 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
   };
   const limpiar = crearLimpiador(fuentes.normal);
   const form = doc.getForm();
+  const parrafos: PDFTextField[] = [];
   const textos = new Map(
     f.secciones.flatMap((s) => s.preguntas).map((p) => [p.id, p.texto]),
   );
@@ -138,9 +176,13 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
     pagina = doc.addPage([ANCHO, ALTO]);
     y = ALTO - MARGEN;
   };
-  /** Pasa de página si lo que sigue (de alto `alto`) no cabe. */
+  /**
+   * Pasa de página si lo que sigue (de alto `alto`) no cabe. Algo más alto
+   * que una página entera empieza arriba y se reparte (ver `escribir`).
+   */
   const asegurar = (alto: number) => {
-    if (y - alto < MARGEN + PIE) nuevaPagina();
+    const maximo = ALTO - 2 * MARGEN - PIE;
+    if (y - Math.min(alto, maximo) < MARGEN + PIE) nuevaPagina();
   };
 
   const escribir = (
@@ -151,6 +193,8 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
     x = MARGEN,
   ) => {
     for (const linea of lineas) {
+      // Un texto muy largo continúa en la página siguiente, sin pisar el pie.
+      if (y - tam * 1.3 < MARGEN + PIE) nuevaPagina();
       y -= tam * 1.3;
       pagina.drawText(linea, { x, y, size: tam, font: fuente, color });
     }
@@ -244,13 +288,29 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
           ANCHO_UTIL,
         )
       : [];
-    const opciones = opcionesDePregunta(p).map(limpiar);
     const conOtra = p.tipo === "lista_opciones" && p.permiteOtra;
-    const todas = conOtra ? [...opciones, OPCION_OTRA] : opciones;
+    const todas = unicas([
+      ...opcionesDePregunta(p).map(limpiar),
+      ...(conOtra ? [OPCION_OTRA] : []),
+    ]);
     const casillas =
       p.tipo === "si_no" ||
       (p.tipo === "lista_opciones" && todas.length <= MAX_CASILLAS);
-    const filasCasillas = casillas ? Math.ceil(todas.length / 2) : 0;
+    // Opciones en dos columnas, cada una con todas sus líneas.
+    const anchoColumna = ANCHO_UTIL / 2;
+    const lineasOpcion = todas.map((o) =>
+      partir(o, fuentes.normal, TAM.texto, anchoColumna - RADIO - 14),
+    );
+    const altosFila: number[] = [];
+    if (casillas && p.tipo !== "si_no") {
+      for (let i = 0; i < todas.length; i += 2) {
+        const lineas = Math.max(
+          lineasOpcion[i].length,
+          lineasOpcion[i + 1]?.length ?? 1,
+        );
+        altosFila.push(Math.max(18, (lineas - 1) * INTERLINEA_OPCION + 18));
+      }
+    }
 
     const altoControl =
       p.tipo === "parrafo"
@@ -258,7 +318,7 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
         : casillas
           ? p.tipo === "si_no"
             ? 18
-            : filasCasillas * 18
+            : altosFila.reduce((a, b) => a + b, 0)
           : ALTO_CAMPO;
     const altoOtra = conOtra ? TAM.texto * 1.3 + 4 + ALTO_CAMPO + 4 : 0;
     const alto =
@@ -273,12 +333,15 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
     escribir(etiqueta, fuentes.negrita, TAM.etiqueta);
     if (nota.length) escribir(nota, fuentes.cursiva, TAM.nota, COLOR.suave);
     y -= 6;
+    // Si la etiqueta era muy larga, el campo puede no caber ya en esta página.
+    asegurar(altoControl + altoOtra);
 
     const nombre = nombreCampo(p.id);
     const exigir = p.obligatoria && !p.condicion;
 
     if (casillas) {
       const grupo = form.createRadioGroup(nombre);
+      describir(grupo, p.texto);
       if (p.tipo === "si_no") {
         // Sí y No en una sola fila.
         let x = MARGEN;
@@ -302,12 +365,10 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
         }
         y -= 18;
       } else {
-        // Opciones en dos columnas.
-        const anchoColumna = ANCHO_UTIL / 2;
         todas.forEach((o, i) => {
           const x = MARGEN + (i % 2) * anchoColumna;
           const fila = Math.floor(i / 2);
-          const yFila = y - fila * 18;
+          const yFila = y - altosFila.slice(0, fila).reduce((a, b) => a + b, 0);
           grupo.addOptionToPage(o, pagina, {
             x,
             y: yFila - RADIO - 2,
@@ -316,25 +377,22 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
             borderColor: COLOR.borde,
             borderWidth: 1,
           });
-          const texto = partir(
-            o,
-            fuentes.normal,
-            TAM.texto,
-            anchoColumna - RADIO - 14,
-          )[0];
-          pagina.drawText(texto, {
-            x: x + RADIO + 6,
-            y: yFila - RADIO,
-            size: TAM.texto,
-            font: fuentes.normal,
-            color: COLOR.texto,
-          });
+          lineasOpcion[i].forEach((linea, n) =>
+            pagina.drawText(linea, {
+              x: x + RADIO + 6,
+              y: yFila - RADIO - n * INTERLINEA_OPCION,
+              size: TAM.texto,
+              font: fuentes.normal,
+              color: COLOR.texto,
+            }),
+          );
         });
-        y -= filasCasillas * 18;
+        y -= altosFila.reduce((a, b) => a + b, 0);
       }
       if (exigir) grupo.enableRequired();
     } else if (p.tipo === "lista_opciones") {
       const lista = form.createDropdown(nombre);
+      describir(lista, p.texto);
       lista.addOptions(todas);
       lista.addToPage(pagina, {
         x: MARGEN,
@@ -349,6 +407,7 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
       y -= ALTO_CAMPO;
     } else {
       const campo = form.createTextField(nombre);
+      describir(campo, p.texto);
       let x = MARGEN;
       let ancho = ANCHO_UTIL;
       if (p.tipo === "parrafo") campo.enableMultiline();
@@ -372,7 +431,10 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
         font: fuentes.normal,
         ...estiloCampo,
       });
+      // Párrafo: tamaño automático, para que el lector achique la letra y
+      // todo lo escrito quede a la vista (también al imprimir).
       campo.setFontSize(TAM.texto);
+      if (p.tipo === "parrafo") parrafos.push(campo);
       if (p.formato === "porcentaje") {
         pagina.drawText("%", {
           x: x + ancho + 6,
@@ -404,6 +466,7 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
       );
       y -= 4;
       const otra = form.createTextField(`${nombre}-otra`);
+      describir(otra, `${p.texto}: especifique`);
       otra.addToPage(pagina, {
         x: MARGEN,
         y: y - ALTO_CAMPO,
@@ -445,6 +508,20 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>
   });
 
   form.updateFieldAppearances(fuentes.normal);
+  // Párrafos: tamaño de letra automático (0 Tf), para que el lector achique
+  // la letra y todo lo escrito quede a la vista (también al imprimir). Se
+  // fija después de generar las apariencias, que si no calculan un tamaño
+  // fijo a partir del campo vacío.
+  const automatico = (da: string | undefined) =>
+    (da ?? "").replace(/(\/\S+) [\d.]+ Tf/, "$1 0 Tf");
+  for (const campo of parrafos) {
+    const da = automatico(campo.acroField.getDefaultAppearance());
+    if (da) campo.acroField.setDefaultAppearance(da);
+    for (const w of campo.acroField.getWidgets()) {
+      const daW = automatico(w.getDefaultAppearance());
+      if (daW) w.setDefaultAppearance(daW);
+    }
+  }
   // Copia con ArrayBuffer propio (lo que acepta Blob en TypeScript).
   return new Uint8Array(await doc.save());
 }

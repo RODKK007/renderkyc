@@ -112,7 +112,7 @@ function partir(
 /** Nombre de campo válido en un PDF (el punto separa jerarquías). */
 const nombreCampo = (id: string) => id.replace(/\./g, "_");
 
-export async function generarPdf(f: Formulario): Promise<Uint8Array> {
+export async function generarPdf(f: Formulario): Promise<Uint8Array<ArrayBuffer>> {
   const doc = await PDFDocument.create();
   doc.setTitle(f.titulo, { showInWindowTitleBar: true });
   doc.setLanguage("es-PA");
@@ -445,5 +445,6 @@ export async function generarPdf(f: Formulario): Promise<Uint8Array> {
   });
 
   form.updateFieldAppearances(fuentes.normal);
-  return doc.save();
+  // Copia con ArrayBuffer propio (lo que acepta Blob en TypeScript).
+  return new Uint8Array(await doc.save());
 }

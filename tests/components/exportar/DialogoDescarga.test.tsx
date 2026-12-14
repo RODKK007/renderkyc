@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
@@ -12,9 +12,15 @@ describe("DialogoDescarga", () => {
   it("ofrece descargar el HTML con un nombre de archivo simple", async () => {
     const f = crearFormularioJuridica();
     render(<DialogoDescarga abierto formulario={f} alCerrar={() => {}} />);
-    const dialogo = screen.getByRole("dialog", { name: "Descargar formulario" });
-    expect(within(dialogo).getByText("Plantilla: KYC persona jurídica")).toBeInTheDocument();
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Descargar archivo HTML" }));
+    const dialogo = screen.getByRole("dialog", {
+      name: "Descargar formulario",
+    });
+    expect(
+      within(dialogo).getByText("Plantilla: KYC persona jurídica"),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(dialogo).getByRole("button", { name: "Descargar archivo HTML" }),
+    );
     expect(descargarArchivo).toHaveBeenCalledWith(
       "kyc-persona-juridica.html",
       expect.stringContaining("<!DOCTYPE html>"),
@@ -22,10 +28,52 @@ describe("DialogoDescarga", () => {
     );
   });
 
-  it("el PDF aparece como próximamente, sin botón para descargarlo aún", () => {
-    render(<DialogoDescarga abierto formulario={crearFormularioJuridica()} alCerrar={() => {}} />);
-    const pdf = screen.getByRole("listitem", { name: "PDF rellenable" });
-    expect(within(pdf).getByText("Próximamente")).toBeInTheDocument();
-    expect(within(pdf).queryByRole("button")).toBeNull();
+  it("descarga el PDF rellenable", { timeout: 20_000 }, async () => {
+    render(
+      <DialogoDescarga
+        abierto
+        formulario={crearFormularioJuridica()}
+        alCerrar={() => {}}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Descargar PDF rellenable" }),
+    );
+    await waitFor(
+      () =>
+        expect(descargarArchivo).toHaveBeenCalledWith(
+          "kyc-persona-juridica.pdf",
+          expect.any(Uint8Array),
+          "application/pdf",
+        ),
+      // Generar el PDF puede tardar con la máquina cargada.
+      { timeout: 15_000 },
+    );
   });
+
+  it(
+    "si el PDF no se puede generar, lo dice y deja volver a intentar",
+    { timeout: 20_000 },
+    async () => {
+      vi.mocked(descargarArchivo).mockImplementationOnce(() => {
+        throw new Error("falla");
+      });
+      render(
+        <DialogoDescarga
+          abierto
+          formulario={crearFormularioJuridica()}
+          alCerrar={() => {}}
+        />,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Descargar PDF rellenable" }),
+      );
+      expect(
+        await screen.findByRole("alert", {}, { timeout: 15_000 }),
+      ).toHaveTextContent("No se pudo preparar el PDF");
+      expect(
+        screen.getByRole("button", { name: "Descargar PDF rellenable" }),
+      ).toBeEnabled();
+    },
+  );
 });

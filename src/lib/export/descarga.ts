@@ -1,7 +1,7 @@
-/** Descarga un texto como archivo desde el navegador (sin servidor). */
+/** Descarga un contenido (texto o bytes) como archivo desde el navegador (sin servidor). */
 export function descargarArchivo(
   nombre: string,
-  contenido: string,
+  contenido: string | Uint8Array<ArrayBuffer>,
   tipo: string,
 ): void {
   const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));

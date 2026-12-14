@@ -18,7 +18,8 @@ const ESCAPES: Record<string, string> = {
 };
 
 /** Todo texto del usuario pasa por aquí (contenido y atributos). */
-export const escapar = (texto: string) => texto.replace(/[&<>"']/g, (c) => ESCAPES[c]);
+export const escapar = (texto: string) =>
+  texto.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
 const idCampo = (p: Pregunta) => `campo-${p.id}`;
 
@@ -30,7 +31,8 @@ const etiqueta = (p: Pregunta) =>
 
 // data-obligatoria guarda si la pregunta se exige; el script quita
 // `required` mientras la pregunta está oculta.
-const exigir = (p: Pregunta) => (p.obligatoria ? ' required data-obligatoria="1"' : "");
+const exigir = (p: Pregunta) =>
+  p.obligatoria ? ' required data-obligatoria="1"' : "";
 
 function control(p: Pregunta): string {
   const id = escapar(idCampo(p));
@@ -50,7 +52,10 @@ function control(p: Pregunta): string {
   }
 
   if (p.tipo === "lista_opciones") {
-    const opciones = [...opcionesDePregunta(p), ...(p.permiteOtra ? [OPCION_OTRA] : [])]
+    const opciones = [
+      ...opcionesDePregunta(p),
+      ...(p.permiteOtra ? [OPCION_OTRA] : []),
+    ]
       .map((o) => `<option value="${escapar(o)}">${escapar(o)}</option>`)
       .join("");
     const otra = p.permiteOtra
@@ -74,7 +79,8 @@ function control(p: Pregunta): string {
   // Texto corto, con su formato.
   const numerico = p.formato !== undefined;
   const antes = p.formato === "moneda" ? '<span class="unidad">B/.</span>' : "";
-  const despues = p.formato === "porcentaje" ? '<span class="unidad">%</span>' : "";
+  const despues =
+    p.formato === "porcentaje" ? '<span class="unidad">%</span>' : "";
   return (
     `${etiqueta(p)}<div class="con-unidad">${antes}` +
     `<input type="text" id="${id}" name="${escapar(p.id)}"${numerico ? ' inputmode="decimal" class="corto"' : ""}${exigir(p)}>` +
@@ -177,7 +183,9 @@ button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 20px; b
 `;
 
 export function generarHtml(f: Formulario): string {
-  const textos = new Map(f.secciones.flatMap((s) => s.preguntas).map((p) => [p.id, p.texto]));
+  const textos = new Map(
+    f.secciones.flatMap((s) => s.preguntas).map((p) => [p.id, p.texto]),
+  );
   const secciones = f.secciones
     .map(
       (s, i) =>

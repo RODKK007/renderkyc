@@ -6,17 +6,22 @@ import { useEffect, useId, useState } from "react";
 import {
   Button,
   Dialogo,
+  IconoDescarga,
   IconoLapiz,
   IconoMas,
   IconoOjo,
   IconoPapelera,
   Insignia,
 } from "@/components/ui";
-import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
+import {
+  almacenNavegador,
+  type AlmacenFormularios,
+} from "@/lib/almacen/formularios";
 import { crearFormulario } from "@/lib/template/default-kyc";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, TipoPersona } from "@/lib/template/schema";
 import { haceCuanto } from "@/lib/tiempo";
+import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 
 const accion =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-base text-texto " +
@@ -36,7 +41,11 @@ const TIPOS: { tipo: TipoPersona; descripcion: string }[] = [
   },
 ];
 
-export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: AlmacenFormularios }) {
+export function ListaFormularios({
+  almacen = almacenNavegador(),
+}: {
+  almacen?: AlmacenFormularios;
+}) {
   const router = useRouter();
   const [formularios, setFormularios] = useState<Formulario[] | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
@@ -69,7 +78,12 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
   }
 
   async function eliminar(f: Formulario) {
-    if (!window.confirm(`¿Eliminar el formulario «${f.titulo}»? No se puede deshacer.`)) return;
+    if (
+      !window.confirm(
+        `¿Eliminar el formulario «${f.titulo}»? No se puede deshacer.`,
+      )
+    )
+      return;
     setError(undefined);
     try {
       await almacen.eliminar(f.id);
@@ -88,9 +102,9 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
             Formularios KYC para personas naturales y jurídicas
           </p>
           <p className="mt-4 text-base text-texto-suave">
-            Si es tu primera vez usando RenderKYC, crea tu primer formulario para empezar a
-            recopilar información de tus clientes. Por ahora los formularios se guardan solo en
-            este navegador.
+            Si es tu primera vez usando RenderKYC, crea tu primer formulario
+            para empezar a recopilar información de tus clientes. Por ahora los
+            formularios se guardan solo en este navegador.
           </p>
         </div>
         <Button onClick={() => setEligiendo(true)}>
@@ -109,7 +123,9 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
         <p className="text-base text-texto-suave">Cargando formularios…</p>
       ) : formularios.length === 0 ? (
         <section className="rounded-[10px] border border-dashed border-borde-medio p-8 text-center">
-          <h2 className="text-xl font-semibold text-texto">Todavía no tienes formularios</h2>
+          <h2 className="text-xl font-semibold text-texto">
+            Todavía no tienes formularios
+          </h2>
           <p className="mt-1 text-base text-texto-suave">
             Usa «Crear nuevo formulario» para empezar desde una plantilla base.
           </p>
@@ -120,7 +136,11 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
           className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
         >
           {formularios.map((f) => (
-            <TarjetaFormulario key={f.id} formulario={f} alEliminar={() => eliminar(f)} />
+            <TarjetaFormulario
+              key={f.id}
+              formulario={f}
+              alEliminar={() => eliminar(f)}
+            />
           ))}
         </ul>
       )}
@@ -189,15 +209,22 @@ function TarjetaFormulario({
   formulario: Formulario;
   alEliminar: () => void;
 }) {
+  const [descargando, setDescargando] = useState(false);
   return (
     <li className="flex flex-col rounded-[10px] border border-borde-medio bg-superficie p-6">
       <div className="flex flex-col items-start gap-2 border-b border-borde-suave pb-4">
         <Insignia>{ETIQUETAS_PERSONA[f.tipoPersona]}</Insignia>
         <h2 className="text-xl font-semibold text-texto">{f.titulo}</h2>
-        <p className="text-base text-texto-suave">{haceCuanto(f.actualizadoEn)}</p>
+        <p className="text-base text-texto-suave">
+          {haceCuanto(f.actualizadoEn)}
+        </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-1 pt-3">
-        <Link href={`/formularios/${f.id}`} aria-label={`Editar «${f.titulo}»`} className={accion}>
+        <Link
+          href={`/formularios/${f.id}`}
+          aria-label={`Editar «${f.titulo}»`}
+          className={accion}
+        >
           <IconoLapiz />
           Editar
         </Link>
@@ -211,6 +238,15 @@ function TarjetaFormulario({
         </Link>
         <button
           type="button"
+          aria-label={`Descargar «${f.titulo}»`}
+          title="Descargar"
+          onClick={() => setDescargando(true)}
+          className={accion}
+        >
+          <IconoDescarga />
+        </button>
+        <button
+          type="button"
           aria-label={`Eliminar «${f.titulo}»`}
           title="Eliminar"
           onClick={alEliminar}
@@ -219,6 +255,11 @@ function TarjetaFormulario({
           <IconoPapelera />
         </button>
       </div>
+      <DialogoDescarga
+        abierto={descargando}
+        formulario={f}
+        alCerrar={() => setDescargando(false)}
+      />
     </li>
   );
 }

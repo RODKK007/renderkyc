@@ -266,4 +266,11 @@ describe("EditorFormulario", () => {
     await userEvent.click(within(editor()).getByRole("button", { name: "Bajar la sección «Datos»" }));
     expect(within(editor()).getByRole("button", { name: "Subir la sección «Datos»" })).toHaveFocus();
   });
+
+  it("el botón Descargar abre la ventana de descarga", async () => {
+    await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Descargar" }));
+    expect(screen.getByRole("dialog", { name: "Descargar formulario" })).toBeInTheDocument();
+    expect(screen.getByText("Plantilla: KYC de prueba")).toBeInTheDocument();
+  });
 });

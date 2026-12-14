@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // La entrada de la app es la lista de formularios. Se redirige aquí (antes
+  // del proxy) en vez de con una página que solo hace redirect().
+  async redirects() {
+    return [{ source: "/", destination: "/formularios", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

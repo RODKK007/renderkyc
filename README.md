@@ -89,6 +89,10 @@ carpeta: ambos usan `.next` y el servidor se rompe.
    pantalla (las preguntas condicionales aparecen solas) e imprimirlo con el
    botón **Imprimir**. Si se imprime en blanco para llenar a mano, las listas
    salen con sus opciones como casillas.
+8. **PDF rellenable** (recomendado para enviar al cliente): se completa en
+   cualquier lector de PDF, sin imprimirlo. Las preguntas condicionales
+   aparecen todas, con una nota que dice cuándo responderlas, porque la
+   mayoría de los lectores de PDF no las pueden ocultar.
 
 ## Alcance
 
@@ -108,7 +112,8 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 - Por ahora los formularios se guardan en el navegador (localStorage): no se
   comparten entre equipos ni navegadores. Guardarlos en Supabase es el
   siguiente módulo.
-- El PDF rellenable aún no está disponible (aparece como «Próximamente»).
+- El PDF usa la fuente estándar de los lectores de PDF: cubre el español
+  (tildes, ñ, ¿, ¡, «, »), pero otros símbolos o emojis se reemplazan.
 - Lo que el cliente escribe en el archivo HTML no se guarda dentro del
   archivo: para conservarlo hay que imprimirlo (o guardarlo como PDF desde
   la ventana de impresión).

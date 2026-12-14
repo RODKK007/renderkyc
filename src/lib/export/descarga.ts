@@ -11,5 +11,6 @@ export function descargarArchivo(
   document.body.appendChild(enlace);
   enlace.click();
   enlace.remove();
-  URL.revokeObjectURL(url);
+  // Firefox y Safari leen la URL después del clic: se libera más tarde.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import {
   Button,
   Dialogo,
+  Insignia,
   IconoArchivo,
   IconoArchivoMarcado,
 } from "@/components/ui";
@@ -56,9 +57,7 @@ export function DialogoDescarga({
           resaltada
           boton={
             // Llega con la rama de exportación PDF.
-            <Button disabled aria-label="PDF rellenable: próximamente">
-              Próximamente
-            </Button>
+            <Insignia>Próximamente</Insignia>
           }
         />
       </ul>

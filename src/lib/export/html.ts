@@ -34,8 +34,12 @@ const etiqueta = (p: Pregunta) =>
 const exigir = (p: Pregunta) =>
   p.obligatoria ? ' required data-obligatoria="1"' : "";
 
-function control(p: Pregunta): string {
+// Hasta cuántas opciones se imprimen como casillas; más, como una línea.
+const MAX_OPCIONES_IMPRESAS = 15;
+
+function control(p: Pregunta, descrito?: string): string {
   const id = escapar(idCampo(p));
+  const describe = descrito ? ` aria-describedby="${escapar(descrito)}"` : "";
 
   if (p.tipo === "si_no") {
     const opciones = opcionesDePregunta(p)
@@ -46,7 +50,7 @@ function control(p: Pregunta): string {
       )
       .join("");
     return (
-      `<fieldset><legend>${escapar(p.texto)}${asterisco(p)}</legend>` +
+      `<fieldset${describe}><legend>${escapar(p.texto)}${asterisco(p)}</legend>` +
       `<div class="si-no">${opciones}</div></fieldset>`
     );
   }
@@ -58,22 +62,35 @@ function control(p: Pregunta): string {
     ]
       .map((o) => `<option value="${escapar(o)}">${escapar(o)}</option>`)
       .join("");
+    // Sin JavaScript se ve siempre; el script lo oculta y, si la lista es
+    // obligatoria, lo exige solo cuando se elige «Otra».
     const otra = p.permiteOtra
-      ? `<div class="otra" hidden><label for="${id}-otra">Especifique: ${escapar(p.texto)}</label>` +
-        `<input type="text" id="${id}-otra" name="${escapar(p.id)}-otra"></div>`
+      ? `<div class="otra"><label for="${id}-otra">Especifique: ${escapar(p.texto)}</label>` +
+        `<input type="text" id="${id}-otra" name="${escapar(p.id)}-otra"` +
+        `${p.obligatoria ? ' data-obligatoria-otra="1"' : ""}></div>`
       : "";
+    // Para imprimir en blanco y llenar a mano: las opciones como casillas
+    // (o una línea si son muchas, como los países).
+    const todas = [
+      ...opcionesDePregunta(p),
+      ...(p.permiteOtra ? [OPCION_OTRA] : []),
+    ];
+    const impreso =
+      todas.length > MAX_OPCIONES_IMPRESAS
+        ? '<div class="impreso linea" aria-hidden="true"></div>'
+        : `<ul class="impreso" aria-hidden="true">${todas.map((o) => `<li>${escapar(o)}</li>`).join("")}</ul>`;
     return (
-      `${etiqueta(p)}<select id="${id}" name="${escapar(p.id)}"${exigir(p)}>` +
-      `<option value="">Elige una opción</option>${opciones}</select>${otra}`
+      `${etiqueta(p)}<select id="${id}" name="${escapar(p.id)}"${exigir(p)}${describe}>` +
+      `<option value="">Elige una opción</option>${opciones}</select>${impreso}${otra}`
     );
   }
 
   if (p.tipo === "parrafo") {
-    return `${etiqueta(p)}<textarea id="${id}" name="${escapar(p.id)}" rows="3"${exigir(p)}></textarea>`;
+    return `${etiqueta(p)}<textarea id="${id}" name="${escapar(p.id)}" rows="3"${exigir(p)}${describe}></textarea>`;
   }
 
   if (p.tipo === "fecha") {
-    return `${etiqueta(p)}<input type="date" id="${id}" name="${escapar(p.id)}" class="corto"${exigir(p)}>`;
+    return `${etiqueta(p)}<input type="date" id="${id}" name="${escapar(p.id)}" class="corto"${exigir(p)}${describe}>`;
   }
 
   // Texto corto, con su formato.
@@ -83,7 +100,7 @@ function control(p: Pregunta): string {
     p.formato === "porcentaje" ? '<span class="unidad">%</span>' : "";
   return (
     `${etiqueta(p)}<div class="con-unidad">${antes}` +
-    `<input type="text" id="${id}" name="${escapar(p.id)}"${numerico ? ' inputmode="decimal" class="corto"' : ""}${exigir(p)}>` +
+    `<input type="text" id="${id}" name="${escapar(p.id)}"${numerico ? ' inputmode="decimal" class="corto"' : ""}${exigir(p)}${describe}>` +
     `${despues}</div>`
   );
 }
@@ -94,9 +111,13 @@ function pregunta(p: Pregunta, textos: Map<string, string>): string {
   const nota =
     `Este campo aparece solo porque la respuesta a «${textos.get(preguntaId) ?? "otra pregunta"}» ` +
     `es «${valorEsperado}».`;
+  // Sin `hidden` en el HTML: si el script no corre (visor sin JavaScript),
+  // la pregunta se ve con su nota en vez de quedar inaccesible.
+  const idNota = `${idCampo(p)}-nota`;
   return (
-    `<div class="pregunta condicional" hidden data-depende="${escapar(preguntaId)}" ` +
-    `data-valor="${escapar(valorEsperado)}">${control(p)}<p class="nota">${escapar(nota)}</p></div>`
+    `<div class="pregunta condicional" data-depende="${escapar(preguntaId)}" ` +
+    `data-valor="${escapar(valorEsperado)}">${control(p, idNota)}` +
+    `<p class="nota" id="${escapar(idNota)}">${escapar(nota)}</p></div>`
   );
 }
 
@@ -128,6 +149,8 @@ const SCRIPT = `
     document.querySelectorAll(".otra").forEach(function (otra) {
       var lista = otra.parentElement.querySelector("select");
       otra.hidden = !lista || lista.value !== OTRA;
+      var detalle = otra.querySelector("[data-obligatoria-otra]");
+      if (detalle) detalle.required = !otra.hidden;
     });
   }
   document.addEventListener("change", actualizar);
@@ -168,6 +191,7 @@ input[type="text"], input[type="date"], select, textarea { width: 100%; min-heig
 .opcion input { width: 20px; height: 20px; }
 .otra { display: flex; flex-direction: column; gap: 8px; padding-left: 16px; }
 .otra label { font-weight: 400; }
+.impreso { display: none; }
 :focus-visible { outline: 3px solid #16181c; outline-offset: 2px; }
 .acciones { display: flex; justify-content: flex-end; margin-bottom: 24px; }
 button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 20px; border-radius: 9px;
@@ -178,6 +202,12 @@ button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 20px; b
   main { margin: 0; border: 0; padding: 0; max-width: none; }
   .no-imprimir { display: none; }
   .condicional { break-inside: avoid; }
+  /* Lista sin respuesta: en papel se imprimen las opciones (o una línea). */
+  .pregunta:has(select option[value=""]:checked) select { display: none; }
+  .pregunta:has(select option[value=""]:checked) .impreso { display: block; }
+  ul.impreso { list-style: none; margin: 0; padding: 0; columns: 2; }
+  ul.impreso li::before { content: "\\2610  "; }
+  .impreso.linea { border-bottom: 1px solid #16181c; height: 28px; }
   section { break-inside: auto; }
 }
 `;

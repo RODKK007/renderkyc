@@ -22,10 +22,10 @@ describe("DialogoDescarga", () => {
     );
   });
 
-  it("el PDF aparece como próximamente, sin poder descargarse aún", () => {
+  it("el PDF aparece como próximamente, sin botón para descargarlo aún", () => {
     render(<DialogoDescarga abierto formulario={crearFormularioJuridica()} alCerrar={() => {}} />);
-    const pdf = screen.getByRole("button", { name: /PDF rellenable/ });
-    expect(pdf).toBeDisabled();
-    expect(pdf).toHaveTextContent("Próximamente");
+    const pdf = screen.getByRole("listitem", { name: "PDF rellenable" });
+    expect(within(pdf).getByText("Próximamente")).toBeInTheDocument();
+    expect(within(pdf).queryByRole("button")).toBeNull();
   });
 });

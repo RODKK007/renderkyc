@@ -127,6 +127,39 @@ describe("generarHtml", () => {
     expect(boton?.classList.contains("no-imprimir")).toBe(true);
     expect(generarHtml(f)).toContain("@media print");
   });
+
+  it("sin JavaScript, las preguntas condicionales y «Otra» quedan visibles", () => {
+    const { document } = abrir(false).window;
+    expect(document.querySelectorAll(".pregunta[hidden], .otra[hidden]").length).toBe(0);
+  });
+
+  it("la nota de una condicional describe a su control", () => {
+    const { document } = abrir().window;
+    const cargo = document.getElementById("campo-cargo")!;
+    const nota = document.getElementById(cargo.getAttribute("aria-describedby")!);
+    expect(nota?.textContent).toContain("Este campo aparece solo porque");
+  });
+
+  it("en una lista obligatoria, «Especifique» se exige al elegir «Otra»", () => {
+    const { window } = abrir(true);
+    const { document } = window;
+    const detalle = document.getElementById("campo-pais-otra") as HTMLInputElement;
+    expect(detalle.required).toBe(false);
+    const pais = document.getElementById("campo-pais") as HTMLSelectElement;
+    pais.value = "Otra, especifique";
+    pais.dispatchEvent(new window.Event("change", { bubbles: true }));
+    expect(detalle.required).toBe(true);
+  });
+
+  it("al imprimir sin respuesta, las listas cortas muestran sus opciones y las largas una línea", () => {
+    const { document } = abrir().window;
+    const color = document.getElementById("campo-color")!.closest(".pregunta")!.querySelector(".impreso");
+    expect([...color!.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Rojo", "Azul"]);
+    const pais = document.getElementById("campo-pais")!.closest(".pregunta")!.querySelector(".impreso");
+    expect(pais?.querySelector("li")).toBeNull();
+    expect(pais?.classList.contains("linea")).toBe(true);
+    expect(generarHtml(f)).toMatch(/@media print[\s\S]*\.impreso/);
+  });
 });
 
 describe("nombreArchivo", () => {

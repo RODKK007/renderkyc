@@ -161,6 +161,7 @@ src/
   components/
     editor/                      Componentes del editor de secciones y preguntas
     preview/                     Componentes de la vista previa del documento
+    exportar/                    Ventana "Descargar formulario" (HTML / PDF)
   lib/
     template/schema.ts           Esquema Zod de la plantilla
     template/default-kyc.ts      Plantilla base (secciones iniciales, editables)

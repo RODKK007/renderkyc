@@ -4,6 +4,9 @@
  * Primero se pone en "auto" para que también se achique si el texto se acorta.
  */
 export function ajustarAlto(area: HTMLTextAreaElement) {
+  // Donde el navegador ya lo hace solo (field-sizing: content), no se fija un
+  // alto: así también se reajusta al cambiar el ancho del panel.
+  if (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content")) return;
   area.style.height = "auto";
   // Con box-sizing: border-box el alto incluye los bordes.
   const bordes = Math.max(0, area.offsetHeight - area.clientHeight);

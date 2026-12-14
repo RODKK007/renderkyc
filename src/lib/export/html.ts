@@ -192,6 +192,7 @@ const SCRIPT = `
   }
   // Los párrafos crecen con el texto (donde no hay field-sizing).
   function ajustarAlto(area) {
+    if (window.CSS && CSS.supports && CSS.supports("field-sizing", "content")) return;
     area.style.height = "auto";
     var bordes = Math.max(0, area.offsetHeight - area.clientHeight);
     area.style.height = area.scrollHeight + bordes + "px";

@@ -241,6 +241,8 @@ describe("campos de párrafo en el HTML", () => {
     expect(html).toMatch(/textarea \{[^}]*resize: none/);
     expect(html).toMatch(/textarea \{[^}]*field-sizing: content/);
     const { window } = abrir(true);
+    // Navegador sin field-sizing: el script ajusta el alto.
+    Object.defineProperty(window, "CSS", { configurable: true, value: { supports: () => false } });
     const area = window.document.querySelector("textarea")!;
     Object.defineProperty(area, "scrollHeight", { configurable: true, get: () => 140 });
     area.value = "Una dirección larga de prueba";

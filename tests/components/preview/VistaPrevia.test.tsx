@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import { crearFormularioNatural } from "@/lib/template/default-kyc";
 
@@ -104,12 +104,14 @@ describe("VistaPrevia con listas de varias respuestas", () => {
 });
 
 describe("VistaPrevia: campos de párrafo", () => {
-  it("no se salen de su tarjeta y crecen con el texto", async () => {
+  it("no se salen de su tarjeta y crecen con el texto (navegador sin field-sizing)", async () => {
+    vi.stubGlobal("CSS", { supports: () => false });
     renderizar();
     const area = screen.getByLabelText(/^Dirección de residencia/);
     expect(area).toHaveClass("w-full", "resize-none", "overflow-hidden");
     Object.defineProperty(area, "scrollHeight", { configurable: true, get: () => 150 });
     await userEvent.type(area, "Calle 50, edificio de prueba");
     expect(area.style.height).toBe("150px");
+    vi.unstubAllGlobals();
   });
 });

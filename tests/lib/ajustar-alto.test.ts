@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ajustarAlto } from "@/lib/ajustar-alto";
 
 function areaCon(altoContenido: number) {
@@ -7,7 +7,10 @@ function areaCon(altoContenido: number) {
   return area;
 }
 
-describe("ajustarAlto", () => {
+describe("ajustarAlto (navegador sin field-sizing)", () => {
+  beforeEach(() => vi.stubGlobal("CSS", { supports: () => false }));
+  afterEach(() => vi.unstubAllGlobals());
+
   it("da al cuadro el alto de su texto (sin barra interna)", () => {
     const area = areaCon(132);
     ajustarAlto(area);
@@ -20,5 +23,15 @@ describe("ajustarAlto", () => {
     Object.defineProperty(area, "scrollHeight", { configurable: true, get: () => 80 });
     ajustarAlto(area);
     expect(area.style.height).toBe("80px");
+  });
+});
+
+describe("ajustarAlto donde el navegador ya ajusta solo", () => {
+  it("no fija un alto (field-sizing: content se encarga)", () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    const area = areaCon(300);
+    ajustarAlto(area);
+    expect(area.style.height).toBe("");
+    vi.unstubAllGlobals();
   });
 });

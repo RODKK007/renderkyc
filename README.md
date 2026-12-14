@@ -101,11 +101,17 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 - Tipos de pregunta: texto corto (con formato numérico, moneda o
   porcentaje), párrafo, fecha, sí/no y lista de opciones (incluye listas
   precargadas de país, tipo de identificación y origen de fondos, y la opción
-  "Otra, especifique"). Preguntas condicionales.
+  "Otra, especifique"). Las listas pueden permitir varias respuestas: se
+  marcan con casillas cuadradas (las de una sola respuesta usan círculos).
+  Preguntas condicionales (una lista de varias respuestas no puede
+  condicionar otras preguntas).
 - Exportación a HTML y a PDF rellenable; exportar/importar la plantilla como
   archivo para compartirla.
 
 ## Limitaciones conocidas
+
+- En el PDF, una lista obligatoria de varias respuestas lleva el asterisco,
+  pero el lector de PDF no exige marcar al menos una casilla.
 
 - No incluye: grupos de campos repetibles (accionistas, beneficiarios
   finales), carga de archivos ni firma dibujada a mano.

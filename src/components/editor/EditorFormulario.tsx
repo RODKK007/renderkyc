@@ -1,5 +1,19 @@
 "use client";
 
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
@@ -11,6 +25,14 @@ import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
 import type { Formulario, Pregunta } from "@/lib/template/schema";
 import { CampoNombre } from "./CampoNombre";
+import {
+  anuncios,
+  deteccionColisiones,
+  idArrastre,
+  instrucciones,
+  nombreArrastre,
+  resolverArrastre,
+} from "./arrastre";
 import { BotonAgregar, BotonIcono } from "./botones";
 import { EditorSeccion, type AccionesSeccion, type Edicion } from "./EditorSeccion";
 import { FormularioPregunta } from "./FormularioPregunta";
@@ -159,6 +181,22 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
     enfocar(idBoton("editar", pregunta.id));
   }
 
+  // Arrastrar y soltar (mouse, toque y teclado). Una distancia mínima evita
+  // que un clic en el asa cuente como arrastre.
+  const sensores = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function soltar({ active, over }: DragEndEvent) {
+    const actual = estado.formulario;
+    if (!actual) return;
+    const resultado = resolverArrastre(actual, active.id, over?.id);
+    // Sin cambio y sin aviso (soltó en el mismo lugar): no hay nada que guardar.
+    if (resultado && (resultado.formulario !== actual || resultado.aviso)) cambiar(() => resultado);
+  }
+
   function agregarSeccion() {
     const nuevaId = generarId();
     setNuevas((n) => new Set(n).add(nuevaId));
@@ -300,17 +338,32 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
               El formulario no tiene secciones. Agrega la primera.
             </p>
           )}
-          {formulario.secciones.map((seccion, i) => (
-            <EditorSeccion
-              key={seccion.id}
-              formulario={formulario}
-              seccion={seccion}
-              indice={i}
-              renombrando={renombrando === seccion.id}
-              abiertaInicial={i === 0 || nuevas.has(seccion.id)}
-              acciones={acciones}
-            />
-          ))}
+          <DndContext
+            sensors={sensores}
+            collisionDetection={deteccionColisiones}
+            onDragEnd={soltar}
+            accessibility={{
+              screenReaderInstructions: instrucciones,
+              announcements: anuncios((id) => nombreArrastre(formulario, id)),
+            }}
+          >
+            <SortableContext
+              items={formulario.secciones.map((s) => idArrastre.seccion(s.id))}
+              strategy={verticalListSortingStrategy}
+            >
+              {formulario.secciones.map((seccion, i) => (
+                <EditorSeccion
+                  key={seccion.id}
+                  formulario={formulario}
+                  seccion={seccion}
+                  indice={i}
+                  renombrando={renombrando === seccion.id}
+                  abiertaInicial={i === 0 || nuevas.has(seccion.id)}
+                  acciones={acciones}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
           <BotonAgregar id="btn-agregar-seccion" onClick={agregarSeccion}>
             <IconoMas />
             Agregar sección

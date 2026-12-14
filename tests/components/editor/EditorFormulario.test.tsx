@@ -98,7 +98,8 @@ describe("EditorFormulario", () => {
       async () => expect((await almacen.obtener("f1"))?.secciones[0].titulo).toBe("Datos del cliente"),
       { timeout: 3000 },
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Cambios guardados");
+    // (el arrastre agrega su propia región role="status" para anuncios)
+    expect(screen.getByText("Cambios guardados")).toHaveAttribute("role", "status");
   });
 
   it("no acepta un nombre de sección vacío", async () => {
@@ -247,5 +248,15 @@ describe("EditorFormulario", () => {
     await userEvent.clear(campo);
     await userEvent.type(campo, "KYC diciembre{Enter}");
     expect(screen.getByRole("heading", { level: 1, name: "KYC diciembre" })).toBeInTheDocument();
+  });
+
+  it("cada sección y pregunta tiene un asa para arrastrar, usable con teclado", async () => {
+    const { editor } = await abrir();
+    const asaSeccion = within(editor()).getByRole("button", { name: "Mover sección «Datos»" });
+    const asaPregunta = within(editor()).getByRole("button", { name: "Mover «Nombre»" });
+    for (const asa of [asaSeccion, asaPregunta]) {
+      expect(asa).toHaveAttribute("aria-roledescription", "elemento que se puede mover");
+      expect(asa).toHaveAccessibleDescription(/barra espaciadora/);
+    }
   });
 });

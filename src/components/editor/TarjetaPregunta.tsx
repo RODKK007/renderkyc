@@ -1,3 +1,7 @@
+"use client";
+
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   IconoCerrar,
   IconoFlechaAbajo,
@@ -8,6 +12,8 @@ import {
 import { describirPregunta } from "@/lib/template/etiquetas";
 import type { Direccion } from "@/lib/template/operaciones";
 import type { Pregunta } from "@/lib/template/schema";
+import { idArrastre } from "./arrastre";
+import { Asa } from "./Asa";
 import { BotonIcono } from "./botones";
 
 export interface TarjetaPreguntaProps {
@@ -35,11 +41,23 @@ export function TarjetaPregunta({
   alEliminar,
 }: TarjetaPreguntaProps) {
   const nombre = `«${p.texto}»`;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: idArrastre.pregunta(p.id),
+    attributes: { roleDescription: "elemento que se puede mover" },
+  });
   const condicion =
     p.condicion && `Se muestra si «${textoOrigen ?? "otra pregunta"}» es «${p.condicion.valorEsperado}»`;
 
   return (
-    <li className="flex gap-2 rounded-lg py-2 pr-1 pl-2 hover:bg-fondo-vista">
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={
+        "flex gap-1 rounded-lg py-2 pr-1 hover:bg-fondo-vista " +
+        (isDragging ? "relative z-10 bg-superficie shadow-lg ring-1 ring-borde-medio" : "")
+      }
+    >
+      <Asa etiqueta={`Mover ${nombre}`} attributes={attributes} listeners={listeners} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-1.5">
         <p className="text-base text-texto">{p.texto}</p>
         <div className="flex flex-wrap gap-1.5">

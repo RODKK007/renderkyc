@@ -6,7 +6,9 @@ import {
   eliminarPregunta,
   eliminarSeccion,
   moverPregunta,
+  moverPreguntaA,
   moverSeccion,
+  moverSeccionA,
   renombrarFormulario,
   renombrarSeccion,
 } from "@/lib/template/operaciones";
@@ -180,5 +182,64 @@ describe("preguntas", () => {
       "No se puede mover: «Cargo público» depende de «¿Es PEP?», que debe ir antes.",
     );
     expect(moverPregunta(f, "pep", "abajo").aviso).toBeDefined();
+  });
+});
+
+describe("mover a una posición (arrastrar)", () => {
+  it("mueve una sección a cualquier posición", () => {
+    const f = { ...base(), secciones: [...base().secciones, { id: "s3", titulo: "Firma", preguntas: [] }] };
+    const r = moverSeccionA(f, "s3", 0);
+    expect(r.formulario.secciones.map((s) => s.id)).toEqual(["s3", "s1", "s2"]);
+    expect(r.formulario.actualizadoEn).toBe(AHORA);
+  });
+
+  it("no cambia nada si la sección queda donde estaba o no existe", () => {
+    const f = base();
+    expect(moverSeccionA(f, "s1", 0).formulario).toBe(f);
+    expect(moverSeccionA(f, "nada", 1).formulario).toBe(f);
+  });
+
+  it("rechaza mover una sección si una condición quedaría antes de su origen", () => {
+    const f = {
+      ...base(),
+      secciones: [
+        { id: "s1", titulo: "PEP", preguntas: [pep] },
+        { id: "s2", titulo: "Detalle", preguntas: [cargo] },
+      ],
+    };
+    const r = moverSeccionA(f, "s2", 0);
+    expect(r.formulario).toBe(f);
+    expect(r.aviso).toContain("No se puede mover");
+  });
+
+  it("mueve una pregunta dentro de su sección", () => {
+    const f = { ...base(), secciones: [{ id: "s1", titulo: "D", preguntas: [nombre, pep, { ...cargo, condicion: undefined }] }] };
+    const r = moverPreguntaA(f, "cargo", "s1", 0);
+    expect(textos(r.formulario, 0)).toEqual(["cargo", "nombre", "pep"]);
+  });
+
+  it("mueve una pregunta a otra sección, en la posición indicada", () => {
+    const r = moverPreguntaA(base(), "nombre", "s2", 1);
+    expect(textos(r.formulario, 0)).toEqual([]);
+    expect(textos(r.formulario, 1)).toEqual(["pep", "nombre", "cargo"]);
+    expect(esquemaFormulario.safeParse(r.formulario).success).toBe(true);
+  });
+
+  it("un índice mayor que la lista lleva la pregunta al final", () => {
+    const r = moverPreguntaA(base(), "nombre", "s2", 99);
+    expect(textos(r.formulario, 1)).toEqual(["pep", "cargo", "nombre"]);
+  });
+
+  it("rechaza mover una pregunta por encima de la que depende, aun en otra sección", () => {
+    const f = base();
+    const r = moverPreguntaA(f, "cargo", "s1", 0);
+    expect(r.formulario).toBe(f);
+    expect(r.aviso).toContain("«Cargo público» depende de «¿Es PEP?»");
+  });
+
+  it("no cambia nada si la pregunta o la sección destino no existen", () => {
+    const f = base();
+    expect(moverPreguntaA(f, "nada", "s1", 0).formulario).toBe(f);
+    expect(moverPreguntaA(f, "nombre", "nada", 0).formulario).toBe(f);
   });
 });

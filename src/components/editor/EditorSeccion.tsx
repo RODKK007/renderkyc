@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 import {
   IconoChevron,
@@ -12,11 +18,14 @@ import {
 import { preguntasEnOrden } from "@/lib/template/condiciones";
 import type { Direccion } from "@/lib/template/operaciones";
 import type { Formulario, Pregunta, Seccion } from "@/lib/template/schema";
+import { idArrastre } from "./arrastre";
+import { Asa } from "./Asa";
 import { BotonAgregar, BotonIcono } from "./botones";
 import { CampoNombre } from "./CampoNombre";
 import { idBoton, TarjetaPregunta } from "./TarjetaPregunta";
 
-export type Edicion = { tipo: "nueva"; seccionId: string } | { tipo: "editar"; preguntaId: string };
+export type Edicion =
+  { tipo: "nueva"; seccionId: string } | { tipo: "editar"; preguntaId: string };
 
 export interface AccionesSeccion {
   empezarRenombrar: (seccionId: string) => void;
@@ -52,16 +61,39 @@ export function EditorSeccion({
   const nombre = `«${seccion.titulo}»`;
   const idTitulo = `titulo-seccion-${seccion.id}`;
   const idPanel = `panel-seccion-${seccion.id}`;
-  const textos = new Map(preguntasEnOrden(formulario).map((p) => [p.id, p.texto]));
+  const textos = new Map(
+    preguntasEnOrden(formulario).map((p) => [p.id, p.texto]),
+  );
   const n = seccion.preguntas.length;
   const alternar = () => setAbierta((a) => !a);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: idArrastre.seccion(seccion.id),
+    attributes: { roleDescription: "elemento que se puede mover" },
+  });
 
   return (
     <section
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-labelledby={idTitulo}
-      className="rounded-[10px] border border-borde-medio bg-superficie"
+      className={
+        "rounded-[10px] border border-borde-medio bg-superficie " +
+        (isDragging ? "relative z-10 shadow-lg" : "")
+      }
     >
-      <div className="flex items-center gap-1 py-2 pr-2 pl-4">
+      <div className="flex items-center gap-1 py-2 pr-2 pl-1">
+        <Asa
+          etiqueta={`Mover sección ${nombre}`}
+          attributes={attributes}
+          listeners={listeners}
+        />
         <h2 className="min-w-0 flex-1">
           <button
             type="button"
@@ -123,7 +155,9 @@ export function EditorSeccion({
           tabIndex={-1}
           onClick={alternar}
         >
-          <IconoChevron className={`size-5 transition-transform ${abierta ? "rotate-180" : ""}`} />
+          <IconoChevron
+            className={`size-5 transition-transform ${abierta ? "rotate-180" : ""}`}
+          />
         </BotonIcono>
       </div>
 
@@ -139,26 +173,39 @@ export function EditorSeccion({
         </div>
       )}
 
-      <div id={idPanel} hidden={!abierta} className="flex flex-col gap-2 px-3 pb-4">
+      <div
+        id={idPanel}
+        hidden={!abierta}
+        className="flex flex-col gap-2 px-3 pb-4"
+      >
         {abierta && (
           <>
             {n === 0 ? (
-              <p className="px-2 text-base text-texto-suave">Esta sección todavía no tiene preguntas.</p>
+              <p className="px-2 text-base text-texto-suave">
+                Esta sección todavía no tiene preguntas.
+              </p>
             ) : (
-              <ol className="flex flex-col">
-                {seccion.preguntas.map((p, j) => (
-                  <TarjetaPregunta
-                    key={p.id}
-                    pregunta={p}
-                    textoOrigen={p.condicion && textos.get(p.condicion.preguntaId)}
-                    esPrimera={j === 0}
-                    esUltima={j === n - 1}
-                    alEditar={() => acciones.abrirEdicion(p.id)}
-                    alMover={(d) => acciones.moverPregunta(p, d)}
-                    alEliminar={() => acciones.eliminarPregunta(p)}
-                  />
-                ))}
-              </ol>
+              <SortableContext
+                items={seccion.preguntas.map((p) => idArrastre.pregunta(p.id))}
+                strategy={verticalListSortingStrategy}
+              >
+                <ol className="flex flex-col">
+                  {seccion.preguntas.map((p, j) => (
+                    <TarjetaPregunta
+                      key={p.id}
+                      pregunta={p}
+                      textoOrigen={
+                        p.condicion && textos.get(p.condicion.preguntaId)
+                      }
+                      esPrimera={j === 0}
+                      esUltima={j === n - 1}
+                      alEditar={() => acciones.abrirEdicion(p.id)}
+                      alMover={(d) => acciones.moverPregunta(p, d)}
+                      alEliminar={() => acciones.eliminarPregunta(p)}
+                    />
+                  ))}
+                </ol>
+              </SortableContext>
             )}
             <BotonAgregar
               id={idBoton("agregar", seccion.id)}

@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { idArrastre, resolverArrastre } from "@/components/editor/arrastre";
+import type { Formulario } from "@/lib/template/schema";
+
+const f: Formulario = {
+  id: "f",
+  titulo: "F",
+  tipoPersona: "natural",
+  creadoEn: "2026-12-14T10:00:00.000Z",
+  actualizadoEn: "2026-12-14T10:00:00.000Z",
+  secciones: [
+    { id: "s1", titulo: "A", preguntas: [{ id: "a", texto: "a", tipo: "parrafo", obligatoria: true }] },
+    {
+      id: "s2",
+      titulo: "B",
+      preguntas: [
+        { id: "b", texto: "b", tipo: "parrafo", obligatoria: true },
+        { id: "c", texto: "c", tipo: "parrafo", obligatoria: true },
+      ],
+    },
+  ],
+};
+const ids = (r: ReturnType<typeof resolverArrastre>) =>
+  r?.formulario.secciones.map((s) => `${s.id}:${s.preguntas.map((p) => p.id).join("")}`);
+
+describe("resolverArrastre", () => {
+  it("sección sobre sección: toma su lugar", () => {
+    expect(ids(resolverArrastre(f, idArrastre.seccion("s2"), idArrastre.seccion("s1")))).toEqual([
+      "s2:bc",
+      "s1:a",
+    ]);
+  });
+
+  it("pregunta sobre pregunta de otra sección: se pone en su lugar", () => {
+    expect(ids(resolverArrastre(f, idArrastre.pregunta("a"), idArrastre.pregunta("c")))).toEqual([
+      "s1:",
+      "s2:bac",
+    ]);
+  });
+
+  it("pregunta sobre una sección: va al final de esa sección", () => {
+    expect(ids(resolverArrastre(f, idArrastre.pregunta("a"), idArrastre.seccion("s2")))).toEqual([
+      "s1:",
+      "s2:bca",
+    ]);
+  });
+
+  it("pregunta dentro de su sección, hacia abajo", () => {
+    expect(ids(resolverArrastre(f, idArrastre.pregunta("b"), idArrastre.pregunta("c")))).toEqual([
+      "s1:a",
+      "s2:cb",
+    ]);
+  });
+
+  it("sin destino, o sección sobre pregunta de su misma sección: nada", () => {
+    expect(resolverArrastre(f, idArrastre.pregunta("a"), null)).toBeNull();
+    expect(resolverArrastre(f, idArrastre.seccion("s2"), idArrastre.pregunta("b"))).toBeNull();
+  });
+});

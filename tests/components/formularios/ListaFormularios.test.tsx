@@ -83,4 +83,12 @@ describe("ListaFormularios con errores", () => {
       "No se pudo eliminar el formulario. Inténtalo de nuevo.",
     );
   });
+
+  it("cada tarjeta tiene un botón para descargar el formulario", async () => {
+    const almacen = crearAlmacenNavegador();
+    await almacen.guardar(crearFormularioJuridica());
+    render(<ListaFormularios almacen={almacen} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Descargar «KYC persona jurídica»" }));
+    expect(screen.getByRole("dialog", { name: "Descargar formulario" })).toBeInTheDocument();
+  });
 });

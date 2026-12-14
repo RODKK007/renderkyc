@@ -26,10 +26,12 @@ import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import {
   Button,
   Dialogo,
+  IconoDescarga,
   IconoLapiz,
   IconoMas,
   Insignia,
 } from "@/components/ui";
+import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { generarId } from "@/lib/id";
 import {
   almacenNavegador,
@@ -87,6 +89,7 @@ export function EditorFormulario({
   /** Id de la sección (o "formulario") cuyo nombre se está cambiando. */
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [anchoPanel, setAnchoPanel] = useState(ANCHO_PANEL.inicial);
+  const [descargando, setDescargando] = useState(false);
   /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
   const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
@@ -358,6 +361,10 @@ export function EditorFormulario({
           >
             {textoEstado}
           </p>
+          <Button className="ml-auto" onClick={() => setDescargando(true)}>
+            <IconoDescarga />
+            Descargar
+          </Button>
         </div>
         {renombrando === RENOMBRAR_FORMULARIO && (
           <div className="px-6 pb-4">
@@ -470,6 +477,12 @@ export function EditorFormulario({
           </div>
         </section>
       </div>
+
+      <DialogoDescarga
+        abierto={descargando}
+        formulario={formulario}
+        alCerrar={() => setDescargando(false)}
+      />
 
       <Dialogo
         abierto={Boolean(seccionEdicion)}

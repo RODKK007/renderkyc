@@ -161,6 +161,7 @@ src/
   components/
     editor/                      Componentes del editor de secciones y preguntas
     preview/                     Componentes de la vista previa del documento
+    exportar/                    Ventana "Descargar formulario" (HTML / PDF)
   lib/
     template/schema.ts           Esquema Zod de la plantilla
     template/default-kyc.ts      Plantilla base (secciones iniciales, editables)
@@ -263,6 +264,16 @@ usabilidad"; contrastes medidos sobre `#FFFFFF`):
   quedan solo para tarjetas, separadores y fondos.
 - El anillo de foco debe verse con claridad: usar `#16181C` (o un contorno
   doble negro/blanco), no un gris claro.
+
+Campos de texto largos (párrafo), en la vista previa y en el HTML
+exportado (anotado por el director, 14 dic 2026):
+
+- Nunca se salen del ancho de su tarjeta o columna: al redimensionarlos o
+  con texto largo quedan dentro del contenedor (ancho 100 %, sin
+  redimensionado horizontal).
+- Los cuadros grandes se ajustan a la cantidad de texto: crecen en alto
+  a medida que se escribe, en vez de mostrar una barra de desplazamiento
+  interna, para que se lea todo lo escrito (también al imprimir).
 
 ## Accesibilidad y usabilidad
 

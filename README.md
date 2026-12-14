@@ -80,7 +80,15 @@ carpeta: ambos usan `.next` y el servidor se rompe.
    Puedes responderla para probar las preguntas condicionales; esas
    respuestas no se guardan. Desde Mis formularios también puedes abrir solo
    la vista previa.
-6. Los cambios se guardan solos.
+6. Los cambios se guardan solos. Si quieres más espacio para las secciones o
+   para la vista previa, arrastra la barra que las separa (o enfócala y usa
+   las flechas).
+7. Para entregar el formulario, toca **Descargar** (en el editor o en la
+   tarjeta de Mis formularios) y elige **Archivo HTML**. Ese archivo se abre
+   en cualquier navegador sin instalar nada: el cliente puede llenarlo en
+   pantalla (las preguntas condicionales aparecen solas) e imprimirlo con el
+   botón **Imprimir**. Si se imprime en blanco para llenar a mano, las listas
+   salen con sus opciones como casillas.
 
 ## Alcance
 
@@ -100,5 +108,9 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 - Por ahora los formularios se guardan en el navegador (localStorage): no se
   comparten entre equipos ni navegadores. Guardarlos en Supabase es el
   siguiente módulo.
+- El PDF rellenable aún no está disponible (aparece como «Próximamente»).
+- Lo que el cliente escribe en el archivo HTML no se guarda dentro del
+  archivo: para conservarlo hay que imprimirlo (o guardarlo como PDF desde
+  la ventana de impresión).
 - La app arma los formularios; llenarlos con datos de clientes no forma parte
   de esta versión.

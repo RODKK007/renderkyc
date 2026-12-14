@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** Estilo común de los campos (input, select, textarea): 16px, 44px de alto. */
 export function clasesCampo(conError: boolean) {
   return (
-    "min-h-11 rounded-lg border-2 bg-superficie px-3 py-2 text-base text-texto " +
+    "min-h-11 rounded-lg border bg-superficie px-3.5 py-2 text-base text-texto " +
     "placeholder:text-texto-suave " +
     "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-foco " +
     (conError ? "border-peligro" : "border-borde")

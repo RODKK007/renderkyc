@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Button, Card } from "@/components/ui";
+import { ListaFormularios } from "@/components/formularios/ListaFormularios";
+import { Button } from "@/components/ui";
 import { cerrarSesion } from "@/lib/auth/acciones";
 import { RUTA_LOGIN } from "@/lib/auth/rutas";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Mis formularios · RenderKYC" };
 
-// Página provisional: el editor de formularios llega en la rama feature/editor.
 export default function PaginaFormularios() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-10">
@@ -27,12 +27,7 @@ export default function PaginaFormularios() {
         </form>
       </header>
 
-      <Card titulo="Todavía no tienes formularios">
-        <p className="text-base text-texto-suave">
-          Aquí aparecerán tus formularios KYC. Muy pronto podrás crear el
-          primero a partir de la plantilla base.
-        </p>
-      </Card>
+      <ListaFormularios />
     </main>
   );
 }

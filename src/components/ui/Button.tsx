@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-export type VarianteBoton = "primario" | "secundario" | "peligro";
+export type VarianteBoton = "primario" | "secundario" | "peligro" | "peligro-secundario";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBoton;
@@ -20,7 +20,15 @@ const estilos: Record<VarianteBoton, string> = {
     "disabled:hover:bg-superficie",
   peligro:
     "bg-peligro text-white hover:bg-peligro-hover disabled:hover:bg-peligro",
+  "peligro-secundario":
+    "border-2 border-peligro bg-superficie text-peligro hover:bg-peligro-claro " +
+    "disabled:hover:bg-superficie",
 };
+
+/** Clases del botón, para enlaces que deben verse como botones. */
+export function clasesBoton(variante: VarianteBoton = "primario") {
+  return `${base} ${estilos[variante]}`;
+}
 
 export function Button({
   variante = "primario",
@@ -31,7 +39,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`${base} ${estilos[variante]} ${className}`.trim()}
+      className={`${clasesBoton(variante)} ${className}`.trim()}
       {...props}
     />
   );

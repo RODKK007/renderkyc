@@ -60,6 +60,21 @@ uso real conviene configurar un SMTP propio.
 No corras `npm run build` mientras `npm run dev` está encendido en la misma
 carpeta: ambos usan `.next` y el servidor se rompe.
 
+## Cómo usar el editor
+
+1. Inicia sesión y, en **Mis formularios**, elige **Nuevo formulario: persona
+   natural** o **persona jurídica**. Cada uno parte de una plantilla base.
+2. En el editor puedes cambiar el nombre del formulario y de cada sección,
+   agregar, subir, bajar o eliminar secciones y preguntas.
+3. **Agregar pregunta** abre el formulario de la pregunta al final de la
+   sección; **Editar** lo abre justo debajo de la pregunta. Ahí eliges el tipo
+   de respuesta, el formato, la lista de opciones (propia o ya preparada), si
+   es obligatoria y si solo se muestra según la respuesta a otra pregunta.
+4. La vista previa, a la derecha, muestra el formulario tal como se entregará.
+   Puedes responder en ella para probar las preguntas condicionales; esas
+   respuestas no se guardan.
+5. Los cambios se guardan solos.
+
 ## Alcance
 
 - Formularios KYC de persona natural (plantilla base de 6 secciones) y
@@ -75,5 +90,8 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 
 - No incluye: grupos de campos repetibles (accionistas, beneficiarios
   finales), carga de archivos ni firma dibujada a mano.
+- Por ahora los formularios se guardan en el navegador (localStorage): no se
+  comparten entre equipos ni navegadores. Guardarlos en Supabase es el
+  siguiente módulo.
 - La app arma los formularios; llenarlos con datos de clientes no forma parte
   de esta versión.

@@ -1,0 +1,173 @@
+import { preguntasEnOrden, puedeSerOrigen, valoresPosibles } from "./condiciones";
+import type { Formulario, Pregunta, Seccion } from "./schema";
+
+/**
+ * Operaciones del editor: funciones puras que devuelven un formulario nuevo
+ * (nunca modifican el recibido) y que lo dejan siempre válido según el
+ * modelo. Las que pueden afectar a otras preguntas devuelven un `aviso` en
+ * lenguaje simple para mostrarle al usuario.
+ */
+export interface Resultado {
+  formulario: Formulario;
+  aviso?: string;
+}
+
+export type Direccion = "arriba" | "abajo";
+
+const tocar = (f: Formulario, secciones: Seccion[] = f.secciones): Formulario => ({
+  ...f,
+  secciones,
+  actualizadoEn: new Date().toISOString(),
+});
+
+const listaDeTextos = (preguntas: Pregunta[]) =>
+  preguntas.map((p) => `«${p.texto}»`).join(", ");
+
+function mover<T>(lista: T[], indice: number, direccion: Direccion): T[] | null {
+  const destino = direccion === "arriba" ? indice - 1 : indice + 1;
+  if (indice < 0 || destino < 0 || destino >= lista.length) return null;
+  const copia = [...lista];
+  [copia[indice], copia[destino]] = [copia[destino], copia[indice]];
+  return copia;
+}
+
+/**
+ * Quita las condiciones que ya no tienen sentido: su pregunta de origen no
+ * existe antes, ya no es de Sí/No o lista, o ya no ofrece la respuesta
+ * esperada. Devuelve las preguntas afectadas.
+ */
+function limpiarCondiciones(f: Formulario): { formulario: Formulario; afectadas: Pregunta[] } {
+  const anteriores = new Map<string, Pregunta>();
+  const afectadas: Pregunta[] = [];
+  const secciones = f.secciones.map((s) => ({
+    ...s,
+    preguntas: s.preguntas.map((p) => {
+      let resultado = p;
+      if (p.condicion) {
+        const origen = anteriores.get(p.condicion.preguntaId);
+        const sigueValida =
+          origen &&
+          puedeSerOrigen(origen) &&
+          valoresPosibles(origen).includes(p.condicion.valorEsperado);
+        if (!sigueValida) {
+          resultado = { ...p };
+          delete resultado.condicion;
+          afectadas.push(p);
+        }
+      }
+      anteriores.set(resultado.id, resultado);
+      return resultado;
+    }),
+  }));
+  return { formulario: { ...f, secciones }, afectadas };
+}
+
+/** Primera condición que apunta a una pregunta que no va antes, si la hay. */
+function problemaDeOrden(f: Formulario): string | undefined {
+  const todas = new Map(preguntasEnOrden(f).map((p) => [p.id, p]));
+  const vistas = new Set<string>();
+  for (const p of preguntasEnOrden(f)) {
+    if (p.condicion && !vistas.has(p.condicion.preguntaId)) {
+      const origen = todas.get(p.condicion.preguntaId);
+      return `No se puede mover: «${p.texto}» depende de «${origen?.texto ?? "otra pregunta"}», que debe ir antes.`;
+    }
+    vistas.add(p.id);
+  }
+  return undefined;
+}
+
+function conLimpieza(f: Formulario, motivo: string): Resultado {
+  const { formulario, afectadas } = limpiarCondiciones(f);
+  return afectadas.length
+    ? { formulario, aviso: `Se quitó la condición de estas preguntas, ${motivo}: ${listaDeTextos(afectadas)}.` }
+    : { formulario };
+}
+
+function conOrdenValido(original: Formulario, nuevo: Formulario): Resultado {
+  const aviso = problemaDeOrden(nuevo);
+  return aviso ? { formulario: original, aviso } : { formulario: nuevo };
+}
+
+// --- Formulario y secciones -------------------------------------------------
+
+export function renombrarFormulario(f: Formulario, titulo: string): Formulario {
+  const limpio = titulo.trim();
+  return limpio ? { ...tocar(f), titulo: limpio } : f;
+}
+
+export function agregarSeccion(f: Formulario, id: string, titulo = "Nueva sección"): Formulario {
+  return tocar(f, [...f.secciones, { id, titulo, preguntas: [] }]);
+}
+
+export function renombrarSeccion(f: Formulario, seccionId: string, titulo: string): Formulario {
+  const limpio = titulo.trim();
+  if (!limpio) return f;
+  return tocar(
+    f,
+    f.secciones.map((s) => (s.id === seccionId ? { ...s, titulo: limpio } : s)),
+  );
+}
+
+export function eliminarSeccion(f: Formulario, seccionId: string): Resultado {
+  return conLimpieza(
+    tocar(f, f.secciones.filter((s) => s.id !== seccionId)),
+    "porque dependían de una pregunta de la sección que eliminaste",
+  );
+}
+
+export function moverSeccion(f: Formulario, seccionId: string, direccion: Direccion): Resultado {
+  const secciones = mover(f.secciones, f.secciones.findIndex((s) => s.id === seccionId), direccion);
+  if (!secciones) return { formulario: f };
+  return conOrdenValido(f, tocar(f, secciones));
+}
+
+// --- Preguntas ---------------------------------------------------------------
+
+export function agregarPregunta(f: Formulario, seccionId: string, pregunta: Pregunta): Resultado {
+  const nuevo = tocar(
+    f,
+    f.secciones.map((s) =>
+      s.id === seccionId ? { ...s, preguntas: [...s.preguntas, pregunta] } : s,
+    ),
+  );
+  return conLimpieza(nuevo, "porque la pregunta de la que dependían ya no está antes");
+}
+
+export function actualizarPregunta(f: Formulario, pregunta: Pregunta): Resultado {
+  const nuevo = tocar(
+    f,
+    f.secciones.map((s) => ({
+      ...s,
+      preguntas: s.preguntas.map((p) => (p.id === pregunta.id ? pregunta : p)),
+    })),
+  );
+  return conLimpieza(nuevo, "porque la respuesta de la que dependían ya no existe");
+}
+
+export function eliminarPregunta(f: Formulario, preguntaId: string): Resultado {
+  return conLimpieza(
+    tocar(
+      f,
+      f.secciones.map((s) => ({
+        ...s,
+        preguntas: s.preguntas.filter((p) => p.id !== preguntaId),
+      })),
+    ),
+    "porque dependían de la que eliminaste",
+  );
+}
+
+export function moverPregunta(f: Formulario, preguntaId: string, direccion: Direccion): Resultado {
+  const seccion = f.secciones.find((s) => s.preguntas.some((p) => p.id === preguntaId));
+  if (!seccion) return { formulario: f };
+  const preguntas = mover(
+    seccion.preguntas,
+    seccion.preguntas.findIndex((p) => p.id === preguntaId),
+    direccion,
+  );
+  if (!preguntas) return { formulario: f };
+  return conOrdenValido(
+    f,
+    tocar(f, f.secciones.map((s) => (s.id === seccion.id ? { ...s, preguntas } : s))),
+  );
+}

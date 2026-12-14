@@ -228,6 +228,40 @@ todo esto, sin excepción (también para tareas de UI, no solo lógica):
   revisó el diff.
 - Solo entonces: commit.
 
+## Diseño visual
+
+Paleta blanco/negro/gris, sin color de acento, tal como se definió en el
+diseño de referencia (ver `docs/design-reference/`, capturas de cada
+pantalla: Inicio, Mis formularios, Editor, Exportación):
+
+- Fondo: `#FFFFFF`
+- Texto principal: `#16181C`
+- Texto secundario/muted: `#6B7280`, `#8A8F98`, `#9CA0A6` (de más a menos
+  oscuro, según jerarquía)
+- Bordes: `#E5E7EB` y `#D9D9D9`
+- Botón primario: fondo `#16181C` (negro casi puro), texto `#FFFFFF`
+- Botón secundario: fondo `#FFFFFF`, borde `#D9D9D9`, texto `#16181C`
+- Tipografía: Inter (Google Fonts), pesos 400/500/600/700
+- Radios de borde: ~7–10px en tarjetas y botones, 999px (píldora) en badges
+  y toggles
+
+No introducir un color de acento (azul, verde, teal, etc.) salvo que se
+pida explícitamente — el diseño de referencia es intencionalmente
+monocromático.
+
+Ajuste de contraste (manda sobre la paleta, ver "Accesibilidad y
+usabilidad"; contrastes medidos sobre `#FFFFFF`):
+
+- Todo texto que haya que leer (incluidos placeholders, ayudas y fechas)
+  usa como mínimo `#6B7280` (4.8:1). `#8A8F98` (3.3:1) y `#9CA0A6`
+  (2.6:1) quedan solo para detalles decorativos que no transmiten
+  información.
+- Bordes de campos, casillas, toggles y del botón secundario: `#8A8F98`
+  (3.3:1, cumple el mínimo de 3:1 para controles). `#D9D9D9` y `#E5E7EB`
+  quedan solo para tarjetas, separadores y fondos.
+- El anillo de foco debe verse con claridad: usar `#16181C` (o un contorno
+  doble negro/blanco), no un gris claro.
+
 ## Accesibilidad y usabilidad
 
 El formulario lo usa personal de finanzas sin conocimientos técnicos,

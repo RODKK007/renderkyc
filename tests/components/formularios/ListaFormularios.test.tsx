@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ListaFormularios } from "@/components/formularios/ListaFormularios";
@@ -24,9 +24,9 @@ describe("ListaFormularios", () => {
   it("crea un formulario de persona natural, lo guarda y lo abre", async () => {
     const almacen = crearAlmacenNavegador();
     render(<ListaFormularios almacen={almacen} />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Nuevo formulario: persona natural" }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: "Crear nuevo formulario" }));
+    const dialogo = screen.getByRole("dialog", { name: "Crear nuevo formulario" });
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Persona natural" }));
     await waitFor(() => expect(push).toHaveBeenCalled());
     const [guardado] = await almacen.listar();
     expect(guardado.tipoPersona).toBe("natural");
@@ -39,11 +39,16 @@ describe("ListaFormularios", () => {
     await almacen.guardar(f);
     render(<ListaFormularios almacen={almacen} />);
     expect(await screen.findByRole("heading", { name: "KYC persona jurídica" })).toBeInTheDocument();
-    expect(screen.getByText(/Persona jurídica · Actualizado/)).toBeInTheDocument();
+    const tarjeta = screen.getByRole("listitem");
+    expect(within(tarjeta).getByText("Persona jurídica")).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/^Editado /)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Editar «KYC persona jurídica»" })).toHaveAttribute(
       "href",
       `/formularios/${f.id}`,
     );
+    expect(
+      screen.getByRole("link", { name: "Vista previa de «KYC persona jurídica»" }),
+    ).toHaveAttribute("href", `/formularios/${f.id}/vista-previa`);
   });
 
   it("elimina un formulario solo después de confirmar", async () => {

@@ -53,7 +53,8 @@ sacrificar calidad. La IA se usa principalmente en el PROCESO de desarrollo
   de texto corto (numérico, moneda, porcentaje) y listas precargadas nuevas
   dentro de lista de opciones (país, tipo de identificación, origen de
   fondos), todas con soporte para la opción "Otra, especifique" con texto
-  libre. Se agrega también el campo condicional (mostrar/ocultar una
+  libre, y la opción "Permitir varias respuestas" (selección múltiple, con
+  casillas cuadradas; las de una sola respuesta usan círculos). Se agrega también el campo condicional (mostrar/ocultar una
   pregunta según la respuesta de otra), necesario para el caso de PEP.
 - La edición de preguntas (agregar/editar) se hace en una ventana emergente
   sobre el editor (no en una ruta aparte), como en
@@ -111,6 +112,7 @@ interface Pregunta {
   opciones?: string[];                 // solo si tipo === "lista_opciones" y no hay listaPredefinida
   listaPredefinida?: ListaPredefinida; // solo si tipo === "lista_opciones"
   permiteOtra?: boolean;               // opción "Otra, especifique" — solo lista_opciones
+  seleccionMultiple?: boolean;         // se pueden marcar varias opciones — solo lista_opciones
   condicion?: {
     preguntaId: string;       // de qué otra pregunta depende
     valorEsperado: string;    // respuesta que activa esta pregunta

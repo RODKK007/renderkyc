@@ -6,9 +6,12 @@ export function preguntasEnOrden(f: Formulario): Pregunta[] {
   return f.secciones.flatMap((s) => s.preguntas);
 }
 
-/** Puede otra pregunta depender de esta? Solo Sí/No y listas. */
+/**
+ * Puede otra pregunta depender de esta? Solo Sí/No y listas de una sola
+ * respuesta (con varias marcadas no hay una respuesta única que comparar).
+ */
 export function puedeSerOrigen(p: Pregunta): boolean {
-  return p.tipo === "si_no" || p.tipo === "lista_opciones";
+  return p.tipo === "si_no" || (p.tipo === "lista_opciones" && !p.seleccionMultiple);
 }
 
 /** Respuestas que pueden activar una condición sobre esta pregunta. */

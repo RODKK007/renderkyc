@@ -183,7 +183,7 @@ describe("esquemaFormulario", () => {
     const texto = pregunta({ id: "pep", texto: "Texto libre" });
     const r = esquemaFormulario.safeParse(formulario([texto, cargo]));
     expect(mensajes(r)).toContain(
-      "Solo puede depender de una pregunta de Sí/No o de lista.",
+      "Solo puede depender de una pregunta de Sí/No o de lista de una sola respuesta.",
     );
   });
 
@@ -199,5 +199,28 @@ describe("esquemaFormulario", () => {
   it("rechaza tipoPersona desconocido", () => {
     const r = esquemaFormulario.safeParse({ ...formulario([]), tipoPersona: "mixta" });
     expect(r.success).toBe(false);
+  });
+});
+
+describe("selección múltiple", () => {
+  const lista = (extra: Partial<Pregunta> = {}) =>
+    pregunta({ id: "m", tipo: "lista_opciones", opciones: ["A", "B"], seleccionMultiple: true, ...extra });
+
+  it("una lista puede permitir varias respuestas", () => {
+    expect(esquemaPregunta.safeParse(lista()).success).toBe(true);
+    expect(esquemaPregunta.safeParse(lista({ opciones: undefined, listaPredefinida: "origen_fondos", permiteOtra: true })).success).toBe(true);
+  });
+
+  it("solo las listas pueden permitir varias respuestas", () => {
+    expect(mensajes(esquemaPregunta.safeParse(pregunta({ seleccionMultiple: true })))).toContain(
+      "Las opciones solo aplican a preguntas de lista.",
+    );
+  });
+
+  it("ninguna pregunta puede depender de una lista de varias respuestas", () => {
+    const r = esquemaFormulario.safeParse(
+      formulario([lista(), pregunta({ id: "d", condicion: { preguntaId: "m", valorEsperado: "A" } })]),
+    );
+    expect(mensajes(r)).toContain("Solo puede depender de una pregunta de Sí/No o de lista de una sola respuesta.");
   });
 });

@@ -55,3 +55,11 @@ describe("opciones de tipo de pregunta (8 en pantalla, 5 tipos en el modelo)", (
     expect(opcionDePregunta("si_no", undefined).etiqueta).toBe("Sí o no");
   });
 });
+
+describe("describirPregunta con varias respuestas", () => {
+  it("lo indica en el resumen", () => {
+    expect(
+      describirPregunta({ id: "m", texto: "P", tipo: "lista_opciones", opciones: ["A", "B"], seleccionMultiple: true, obligatoria: false }),
+    ).toBe("Lista de opciones · 2 opciones · varias respuestas");
+  });
+});

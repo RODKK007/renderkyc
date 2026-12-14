@@ -243,3 +243,14 @@ describe("mover a una posición (arrastrar)", () => {
     expect(moverPreguntaA(f, "nombre", "nada", 0).formulario).toBe(f);
   });
 });
+
+describe("cambiar una lista a varias respuestas", () => {
+  it("quita las condiciones que dependían de ella y avisa", () => {
+    const lista: Pregunta = { id: "l", texto: "Producto", tipo: "lista_opciones", opciones: ["A", "B"], obligatoria: false };
+    const dep: Pregunta = { id: "d", texto: "Detalle", tipo: "texto_corto", obligatoria: false, condicion: { preguntaId: "l", valorEsperado: "A" } };
+    const f: Formulario = { ...base(), secciones: [{ id: "s", titulo: "S", preguntas: [lista, dep] }] };
+    const r = actualizarPregunta(f, { ...lista, seleccionMultiple: true });
+    expect(r.formulario.secciones[0].preguntas[1].condicion).toBeUndefined();
+    expect(r.aviso).toBeTruthy();
+  });
+});

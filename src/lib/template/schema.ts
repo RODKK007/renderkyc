@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { valoresPosibles } from "./condiciones";
+import { puedeSerOrigen, valoresPosibles } from "./condiciones";
 
 /**
  * Modelo de datos único del formulario KYC (ver CLAUDE.md, "Modelo de datos").
@@ -41,6 +41,8 @@ export const esquemaPregunta = z
     opciones: z.array(z.string().trim()).optional(),
     listaPredefinida: z.enum(LISTAS_PREDEFINIDAS).optional(),
     permiteOtra: z.boolean().optional(),
+    // Lista en la que se pueden marcar varias opciones (casillas cuadradas).
+    seleccionMultiple: z.boolean().optional(),
     condicion: z
       .object({
         preguntaId: z.string().min(1),
@@ -58,7 +60,7 @@ export const esquemaPregunta = z
     }
 
     if (p.tipo !== "lista_opciones") {
-      if (p.opciones !== undefined || p.listaPredefinida || p.permiteOtra) {
+      if (p.opciones !== undefined || p.listaPredefinida || p.permiteOtra || p.seleccionMultiple) {
         ctx.addIssue({
           code: "custom",
           message: "Las opciones solo aplican a preguntas de lista.",
@@ -156,10 +158,10 @@ export const esquemaFormulario = z
               message: "La pregunta de la que depende debe estar antes en el formulario.",
               path: [...ruta, "condicion"],
             });
-          } else if (origen.tipo !== "si_no" && origen.tipo !== "lista_opciones") {
+          } else if (!puedeSerOrigen(origen)) {
             ctx.addIssue({
               code: "custom",
-              message: "Solo puede depender de una pregunta de Sí/No o de lista.",
+              message: "Solo puede depender de una pregunta de Sí/No o de lista de una sola respuesta.",
               path: [...ruta, "condicion"],
             });
           } else if (!valoresPosibles(origen).includes(p.condicion.valorEsperado)) {

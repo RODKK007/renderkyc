@@ -82,3 +82,17 @@ describe("origenesPosibles", () => {
     expect(origenesPosibles(f, { seccionId: "s2" }).map((p) => p.id)).toEqual(["pep", "cargo"]);
   });
 });
+
+describe("listas de varias respuestas", () => {
+  const multiple: Pregunta = {
+    id: "m", texto: "Productos", tipo: "lista_opciones", opciones: ["A", "B"], seleccionMultiple: true, obligatoria: false,
+  };
+  it("no ofrecen respuestas para condicionar otras preguntas", () => {
+    expect(valoresPosibles(multiple)).toEqual([]);
+    const f: Formulario = {
+      id: "f", titulo: "F", tipoPersona: "natural", creadoEn: "2026-12-14T10:00:00.000Z", actualizadoEn: "2026-12-14T10:00:00.000Z",
+      secciones: [{ id: "s", titulo: "S", preguntas: [multiple, pep, { ...cargo, condicion: undefined }] }],
+    };
+    expect(origenesPosibles(f, { preguntaId: "cargo" }).map((p) => p.id)).toEqual(["pep"]);
+  });
+});

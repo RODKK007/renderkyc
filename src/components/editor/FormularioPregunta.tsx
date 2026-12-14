@@ -60,6 +60,7 @@ export function FormularioPregunta({
   const [lista, setLista] = useState<ListaPredefinida>(inicial?.listaPredefinida ?? "pais");
   const [opcionesTexto, setOpcionesTexto] = useState((inicial?.opciones ?? []).join("\n"));
   const [permiteOtra, setPermiteOtra] = useState(inicial?.permiteOtra ?? false);
+  const [multiple, setMultiple] = useState(inicial?.seleccionMultiple ?? false);
   const [obligatoria, setObligatoria] = useState(inicial?.obligatoria ?? true);
   const [usaCondicion, setUsaCondicion] = useState(Boolean(inicial?.condicion));
   const [origenId, setOrigenId] = useState(
@@ -97,6 +98,7 @@ export function FormularioPregunta({
           .map((o) => o.trim())
           .filter(Boolean);
       if (permiteOtra) p.permiteOtra = true;
+      if (multiple) p.seleccionMultiple = true;
     }
     if (usaCondicion) p.condicion = { preguntaId: origenId, valorEsperado: valor };
     return p;
@@ -224,6 +226,11 @@ export function FormularioPregunta({
             label={`Agregar la opción «${OPCION_OTRA}»`}
             checked={permiteOtra}
             onChange={(e) => setPermiteOtra(e.target.checked)}
+          />
+          <Casilla
+            label="Permitir varias respuestas (casillas para marcar)"
+            checked={multiple}
+            onChange={(e) => setMultiple(e.target.checked)}
           />
         </fieldset>
       )}

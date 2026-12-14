@@ -72,3 +72,33 @@ describe("VistaPrevia", () => {
     expect(screen.getByText(/puedes probar las respuestas; no se guardan/)).toBeInTheDocument();
   });
 });
+
+describe("VistaPrevia con listas de varias respuestas", () => {
+  it("muestra casillas que se pueden marcar a la vez y «Especifique» con «Otra»", async () => {
+    const formulario = crearFormularioNatural();
+    formulario.secciones[0].preguntas = [
+      {
+        id: "prod",
+        texto: "Productos",
+        tipo: "lista_opciones",
+        opciones: ["Fondos", "Bonos"],
+        permiteOtra: true,
+        seleccionMultiple: true,
+        obligatoria: true,
+      },
+    ];
+    render(<VistaPrevia formulario={formulario} />);
+    const grupo = screen.getByRole("group", { name: /Productos/ });
+    const fondos = within(grupo).getByRole("checkbox", { name: "Fondos" });
+    const bonos = within(grupo).getByRole("checkbox", { name: "Bonos" });
+    await userEvent.click(fondos);
+    await userEvent.click(bonos);
+    expect(fondos).toBeChecked();
+    expect(bonos).toBeChecked();
+    expect(screen.queryByLabelText(/Especifique/)).toBeNull();
+    await userEvent.click(
+      within(grupo).getByRole("checkbox", { name: "Otra, especifique" }),
+    );
+    expect(screen.getByLabelText(/Especifique/)).toBeInTheDocument();
+  });
+});

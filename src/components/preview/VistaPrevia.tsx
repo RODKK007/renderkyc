@@ -168,6 +168,10 @@ function Control({
     );
   }
 
+  if (p.tipo === "lista_opciones" && p.seleccionMultiple) {
+    return <ListaMultiple pregunta={p} id={id} descrito={descrito} />;
+  }
+
   if (p.tipo === "lista_opciones") {
     return (
       <div className="flex flex-col gap-2">
@@ -239,6 +243,73 @@ function Control({
           <span className="text-base font-semibold text-texto-suave">%</span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Lista de varias respuestas: casillas cuadradas que se marcan a la vez. */
+function ListaMultiple({
+  pregunta: p,
+  id,
+  descrito,
+}: {
+  pregunta: Pregunta;
+  id: string;
+  descrito?: string;
+}) {
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const todas = [
+    ...opcionesDePregunta(p),
+    ...(p.permiteOtra ? [OPCION_OTRA] : []),
+  ];
+
+  function alternar(opcion: string, marcada: boolean) {
+    setMarcadas((actuales) =>
+      marcada ? [...actuales, opcion] : actuales.filter((o) => o !== opcion),
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <fieldset aria-describedby={descrito} className="flex flex-col gap-2">
+        <legend className="mb-2 text-base font-semibold text-texto">
+          {p.texto}
+          {p.obligatoria && (
+            <span className="text-peligro" aria-hidden="true">
+              {" "}
+              *
+            </span>
+          )}{" "}
+          <span className="font-normal text-texto-suave">
+            (puede marcar varias)
+          </span>
+        </legend>
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          {todas.map((opcion) => (
+            <label
+              key={opcion}
+              className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-texto"
+            >
+              <input
+                type="checkbox"
+                value={opcion}
+                checked={marcadas.includes(opcion)}
+                onChange={(e) => alternar(opcion, e.target.checked)}
+                className="size-5 shrink-0 rounded accent-primario"
+              />
+              {opcion}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {p.permiteOtra && marcadas.includes(OPCION_OTRA) && (
+        <div className="flex flex-col gap-2 pl-4">
+          <label htmlFor={`${id}-otra`} className="text-base text-texto">
+            Especifique: {p.texto}
+          </label>
+          <input id={`${id}-otra`} type="text" className={claseCampo} />
+        </div>
+      )}
     </div>
   );
 }

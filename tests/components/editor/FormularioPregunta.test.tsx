@@ -87,6 +87,33 @@ describe("FormularioPregunta", () => {
     });
   });
 
+  it("guarda una lista que permite varias respuestas", async () => {
+    const { alGuardar } = renderizar();
+    await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Productos de interés");
+    await userEvent.click(screen.getByRole("radio", { name: "Lista de opciones" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Escribir mis propias opciones" }));
+    await userEvent.type(screen.getByLabelText("Opciones"), "Fondos{Enter}Bonos");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Permitir varias respuestas/ }));
+    await guardar();
+    expect(alGuardar).toHaveBeenCalledWith(
+      expect.objectContaining({ opciones: ["Fondos", "Bonos"], seleccionMultiple: true }),
+    );
+  });
+
+  it("al editar una lista de varias respuestas la casilla aparece marcada", () => {
+    renderizar({
+      inicial: {
+        id: "m",
+        texto: "P",
+        tipo: "lista_opciones",
+        opciones: ["A", "B"],
+        seleccionMultiple: true,
+        obligatoria: true,
+      },
+    });
+    expect(screen.getByRole("checkbox", { name: /Permitir varias respuestas/ })).toBeChecked();
+  });
+
   it("exige al menos 2 opciones en una lista propia", async () => {
     const { alGuardar } = renderizar();
     await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Estado civil");

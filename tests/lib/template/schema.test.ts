@@ -187,6 +187,15 @@ describe("esquemaFormulario", () => {
     );
   });
 
+  it("exige que la respuesta esperada exista en la pregunta de la que depende", () => {
+    const r = esquemaFormulario.safeParse(
+      formulario([pep, { ...cargo, condicion: { preguntaId: "pep", valorEsperado: "Si" } }]),
+    );
+    expect(mensajes(r)).toContain(
+      "La respuesta elegida no existe en la pregunta de la que depende.",
+    );
+  });
+
   it("rechaza tipoPersona desconocido", () => {
     const r = esquemaFormulario.safeParse({ ...formulario([]), tipoPersona: "mixta" });
     expect(r.success).toBe(false);

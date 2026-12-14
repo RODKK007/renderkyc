@@ -152,3 +152,24 @@ describe("FormularioPregunta", () => {
     expect(alCancelar).toHaveBeenCalled();
   });
 });
+
+describe("FormularioPregunta con preguntas que cambian", () => {
+  it("si la pregunta de la que depende desaparece, no guarda y pide elegir otra", async () => {
+    const alGuardar = vi.fn();
+    const otra: Pregunta = { id: "otra", texto: "¿Otra?", tipo: "si_no", obligatoria: true };
+    const props = { alGuardar, alCancelar: vi.fn(), generarId: () => "nueva" };
+    const { rerender } = render(<FormularioPregunta origenes={[pep, otra]} {...props} />);
+    await userEvent.type(screen.getByLabelText("Texto de la pregunta"), "Cargo");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Mostrar esta pregunta solo si/ }));
+
+    rerender(<FormularioPregunta origenes={[otra]} {...props} />);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar pregunta" }));
+    expect(alGuardar).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Depende de la pregunta")).toHaveAccessibleDescription(
+      "La pregunta elegida ya no existe. Elige otra.",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Guardar pregunta" }));
+    expect(alGuardar.mock.calls[0][0].condicion.preguntaId).toBe("otra");
+  });
+});

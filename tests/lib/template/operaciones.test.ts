@@ -111,8 +111,17 @@ describe("preguntas", () => {
   it("agrega una pregunta al final de la sección", () => {
     const nueva: Pregunta = { id: "n", texto: "Teléfono", tipo: "texto_corto", obligatoria: false };
     const r = agregarPregunta(base(), "s1", nueva);
-    expect(textos(r, 0)).toEqual(["nombre", "n"]);
-    expect(r.actualizadoEn).toBe(AHORA);
+    expect(textos(r.formulario, 0)).toEqual(["nombre", "n"]);
+    expect(r.formulario.actualizadoEn).toBe(AHORA);
+    expect(r.aviso).toBeUndefined();
+  });
+
+  it("al agregar una pregunta cuya condición ya no es válida, la quita y avisa", () => {
+    const huerfana: Pregunta = { ...cargo, id: "n", texto: "Detalle", condicion: { preguntaId: "borrada", valorEsperado: "Sí" } };
+    const r = agregarPregunta(base(), "s1", huerfana);
+    expect(r.formulario.secciones[0].preguntas[1].condicion).toBeUndefined();
+    expect(r.aviso).toContain("«Detalle»");
+    expect(esquemaFormulario.safeParse(r.formulario).success).toBe(true);
   });
 
   it("actualiza una pregunta por su id", () => {

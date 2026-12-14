@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import { Button } from "@/components/ui";
+import { generarId } from "@/lib/id";
 import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
@@ -157,7 +158,7 @@ export function EditorFormulario({ id, almacen = almacenNavegador() }: EditorFor
   };
 
   function agregarSeccion() {
-    const nuevaId = crypto.randomUUID();
+    const nuevaId = generarId();
     cambiar((f) => op.agregarSeccion(f, nuevaId));
     setEdicion(null);
     setRenombrando(nuevaId);

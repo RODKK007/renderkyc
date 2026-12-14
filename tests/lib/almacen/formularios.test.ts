@@ -59,4 +59,16 @@ describe("almacén del navegador", () => {
     expect(await almacen.listar()).toEqual([bueno]);
     expect(await almacen.obtener("malo")).toBeNull();
   });
+
+  it("al guardar o eliminar no borra los formularios que no pudo leer", async () => {
+    const otraVersion = { id: "viejo", titulo: 3 };
+    localStorage.setItem(CLAVE_ALMACEN, JSON.stringify({ viejo: otraVersion }));
+    const almacen = crearAlmacenNavegador();
+    const f = crearFormularioNatural();
+    await almacen.guardar(f);
+    await almacen.eliminar("no-existe");
+    const crudo = JSON.parse(localStorage.getItem(CLAVE_ALMACEN)!);
+    expect(crudo.viejo).toEqual(otraVersion);
+    expect(crudo[f.id]).toBeDefined();
+  });
 });

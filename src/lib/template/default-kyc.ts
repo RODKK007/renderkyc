@@ -1,3 +1,4 @@
+import { generarId as idNuevo } from "@/lib/id";
 import type { Formulario, Pregunta, TipoPersona } from "./schema";
 
 /**
@@ -221,7 +222,7 @@ function armar(
   titulo: string,
   tipoPersona: TipoPersona,
   secciones: SeccionPlantilla[],
-  { generarId = () => crypto.randomUUID(), ahora = new Date() }: OpcionesCreacion,
+  { generarId = idNuevo, ahora = new Date() }: OpcionesCreacion,
 ): Formulario {
   const idsPorClave = new Map<string, string>();
   const fechaIso = ahora.toISOString();

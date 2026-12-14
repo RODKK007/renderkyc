@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { AreaTexto, Button, Casilla, Input, Select } from "@/components/ui";
 import { erroresPorCampo } from "@/lib/auth/validacion";
+import { generarId as idNuevo } from "@/lib/id";
 import { NOMBRES_LISTAS, OPCION_OTRA } from "@/lib/listas-precargadas";
 import { valoresPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_FORMATO, ETIQUETAS_TIPO } from "@/lib/template/etiquetas";
@@ -38,7 +39,7 @@ export function FormularioPregunta({
   origenes,
   alGuardar,
   alCancelar,
-  generarId = () => crypto.randomUUID(),
+  generarId = idNuevo,
 }: FormularioPreguntaProps) {
   const idBase = useId();
   const refTexto = useRef<HTMLInputElement>(null);
@@ -96,6 +97,14 @@ export function FormularioPregunta({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault();
+    // La pregunta elegida pudo eliminarse o moverse mientras este formulario
+    // estaba abierto: se pide elegir otra en vez de guardar una condición rota.
+    if (usaCondicion && !origen) {
+      setErrores({ condicion: "La pregunta elegida ya no existe. Elige otra." });
+      if (origenes.length > 0) elegirOrigen(origenes[0].id);
+      else setUsaCondicion(false);
+      return;
+    }
     const resultado = esquemaPregunta.safeParse(armarPregunta());
     if (!resultado.success) {
       setErrores(erroresPorCampo(resultado.error));

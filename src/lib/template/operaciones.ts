@@ -123,13 +123,14 @@ export function moverSeccion(f: Formulario, seccionId: string, direccion: Direcc
 
 // --- Preguntas ---------------------------------------------------------------
 
-export function agregarPregunta(f: Formulario, seccionId: string, pregunta: Pregunta): Formulario {
-  return tocar(
+export function agregarPregunta(f: Formulario, seccionId: string, pregunta: Pregunta): Resultado {
+  const nuevo = tocar(
     f,
     f.secciones.map((s) =>
       s.id === seccionId ? { ...s, preguntas: [...s.preguntas, pregunta] } : s,
     ),
   );
+  return conLimpieza(nuevo, "porque la pregunta de la que dependían ya no está antes");
 }
 
 export function actualizarPregunta(f: Formulario, pregunta: Pregunta): Resultado {

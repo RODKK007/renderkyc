@@ -88,7 +88,7 @@ export function EditorSeccion({
           <Button
             variante="peligro-secundario"
             className="px-3"
-            aria-label={`Eliminar la sección ${nombre}`}
+            aria-label={`Eliminar sección ${nombre}`}
             onClick={() => acciones.eliminarSeccion(seccion)}
           >
             Eliminar sección

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { valoresPosibles } from "./condiciones";
 
 /**
  * Modelo de datos único del formulario KYC (ver CLAUDE.md, "Modelo de datos").
@@ -26,9 +27,6 @@ export const LISTAS_PREDEFINIDAS = ["pais", "tipo_identificacion", "origen_fondo
 export type TipoPregunta = (typeof TIPOS_PREGUNTA)[number];
 export type FormatoTexto = (typeof FORMATOS_TEXTO)[number];
 export type ListaPredefinida = (typeof LISTAS_PREDEFINIDAS)[number];
-
-/** Respuestas posibles de una pregunta de Sí/No (también usadas en condiciones). */
-export const RESPUESTAS_SI_NO = ["Sí", "No"] as const;
 
 const textoObligatorio = (mensaje: string) =>
   z.string().trim().min(1, { error: mensaje });
@@ -162,6 +160,12 @@ export const esquemaFormulario = z
             ctx.addIssue({
               code: "custom",
               message: "Solo puede depender de una pregunta de Sí/No o de lista.",
+              path: [...ruta, "condicion"],
+            });
+          } else if (!valoresPosibles(origen).includes(p.condicion.valorEsperado)) {
+            ctx.addIssue({
+              code: "custom",
+              message: "La respuesta elegida no existe en la pregunta de la que depende.",
               path: [...ruta, "condicion"],
             });
           }

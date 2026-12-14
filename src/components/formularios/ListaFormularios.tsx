@@ -43,8 +43,13 @@ export function ListaFormularios({ almacen = almacenNavegador() }: { almacen?: A
 
   async function eliminar(f: Formulario) {
     if (!window.confirm(`¿Eliminar el formulario «${f.titulo}»? No se puede deshacer.`)) return;
-    await almacen.eliminar(f.id);
-    setFormularios(await almacen.listar());
+    setError(undefined);
+    try {
+      await almacen.eliminar(f.id);
+      setFormularios(await almacen.listar());
+    } catch {
+      setError("No se pudo eliminar el formulario. Inténtalo de nuevo.");
+    }
   }
 
   return (

@@ -205,7 +205,7 @@ describe("EditorFormulario", () => {
   it("elimina una sección después de confirmar", async () => {
     const { editor } = await abrir();
     await userEvent.click(
-      within(editor()).getByRole("button", { name: "Eliminar la sección «Datos»" }),
+      within(editor()).getByRole("button", { name: "Eliminar sección «Datos»" }),
     );
     expect(within(editor()).queryByRole("heading", { name: /Datos/ })).not.toBeInTheDocument();
     expect(within(editor()).getByRole("heading", { name: "1. PEP" })).toBeInTheDocument();

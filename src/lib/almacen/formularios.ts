@@ -16,18 +16,22 @@ export const CLAVE_ALMACEN = "renderkyc:formularios";
 
 type Guardados = Record<string, Formulario>;
 
-/** Lee lo guardado, validando cada formulario; descarta lo dañado. */
-function leer(storage: Storage): Guardados {
-  let crudo: unknown;
+/** Lo guardado tal cual, sin validar (puede venir de otra versión de la app). */
+function leerCrudo(storage: Storage): Record<string, unknown> {
   try {
-    crudo = JSON.parse(storage.getItem(CLAVE_ALMACEN) ?? "{}");
+    const crudo: unknown = JSON.parse(storage.getItem(CLAVE_ALMACEN) ?? "{}");
+    return crudo && typeof crudo === "object" && !Array.isArray(crudo)
+      ? (crudo as Record<string, unknown>)
+      : {};
   } catch {
     return {};
   }
-  if (!crudo || typeof crudo !== "object") return {};
+}
 
+/** Formularios que cumplen las reglas actuales; los demás se ignoran al leer. */
+function leer(storage: Storage): Guardados {
   const validos: Guardados = {};
-  for (const valor of Object.values(crudo)) {
+  for (const valor of Object.values(leerCrudo(storage))) {
     const r = esquemaFormulario.safeParse(valor);
     if (r.success) validos[r.data.id] = r.data;
   }
@@ -40,7 +44,9 @@ function leer(storage: Storage): Guardados {
  */
 export function crearAlmacenNavegador(storagePropio?: Storage): AlmacenFormularios {
   const storage = () => storagePropio ?? globalThis.localStorage;
-  const escribir = (datos: Guardados) =>
+  // Al escribir se parte de lo guardado sin validar, para no borrar los
+  // formularios que esta versión no sabe leer.
+  const escribir = (datos: Record<string, unknown>) =>
     storage().setItem(CLAVE_ALMACEN, JSON.stringify(datos));
 
   return {
@@ -57,10 +63,10 @@ export function crearAlmacenNavegador(storagePropio?: Storage): AlmacenFormulari
       if (!r.success) {
         throw new Error("El formulario tiene datos incompletos y no se guardó.");
       }
-      escribir({ ...leer(storage()), [r.data.id]: r.data });
+      escribir({ ...leerCrudo(storage()), [r.data.id]: r.data });
     },
     async eliminar(id) {
-      const datos = leer(storage());
+      const datos = leerCrudo(storage());
       delete datos[id];
       escribir(datos);
     },

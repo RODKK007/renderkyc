@@ -1,8 +1,4 @@
-import {
-  RESPUESTAS_SI_NO,
-  type ListaPredefinida,
-  type Pregunta,
-} from "@/lib/template/schema";
+import type { ListaPredefinida, Pregunta } from "@/lib/template/schema";
 import { ORIGENES_FONDOS } from "./origen-fondos";
 import { PAISES } from "./pais";
 import { TIPOS_IDENTIFICACION } from "./tipo-identificacion";
@@ -20,6 +16,9 @@ export const NOMBRES_LISTAS: Record<ListaPredefinida, string> = {
   tipo_identificacion: "Tipo de identificación",
   origen_fondos: "Origen de fondos",
 };
+
+/** Respuestas posibles de una pregunta de Sí/No (también usadas en condiciones). */
+export const RESPUESTAS_SI_NO = ["Sí", "No"] as const;
 
 /** Texto de la opción libre de las listas con `permiteOtra`. */
 export const OPCION_OTRA = "Otra, especifique";

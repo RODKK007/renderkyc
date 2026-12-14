@@ -63,3 +63,19 @@ describe("ListaFormularios", () => {
     expect(await almacen.listar()).toHaveLength(0);
   });
 });
+
+describe("ListaFormularios con errores", () => {
+  it("avisa si no se pudo eliminar", async () => {
+    const almacen = crearAlmacenNavegador();
+    await almacen.guardar(crearFormularioJuridica());
+    almacen.eliminar = vi.fn().mockRejectedValue(new Error("sin espacio"));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<ListaFormularios almacen={almacen} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Eliminar «KYC persona jurídica»" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo eliminar el formulario. Inténtalo de nuevo.",
+    );
+  });
+});

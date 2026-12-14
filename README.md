@@ -34,6 +34,8 @@ npm run dev                  # http://localhost:3000
 2. En **Project Settings → API** copia la *Project URL* y la *anon / publishable
    key* en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y
    `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Nunca uses la `service_role` key.
+   Define también `NEXT_PUBLIC_SITE_URL` (la URL pública del sitio): con ella
+   se arma el enlace del correo de confirmación.
 3. En **Authentication → URL Configuration**:
    - *Site URL*: `http://localhost:3000` (en producción, la URL de Vercel).
    - *Redirect URLs*: solo `http://localhost:3000/auth/confirm` y la de

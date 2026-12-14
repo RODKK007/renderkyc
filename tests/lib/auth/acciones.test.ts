@@ -129,6 +129,17 @@ describe("registrarse", () => {
     expect(estado.mensaje).toBe("Ya existe una cuenta con ese correo. Inicia sesión.");
   });
 
+  it("si NEXT_PUBLIC_SITE_URL está definida, la usa e ignora los encabezados", async () => {
+    // El encabezado origin simulado es http://localhost:3000; debe ignorarse.
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://renderkyc.vercel.app/");
+    auth.signUp.mockResolvedValue({ error: null });
+    await registrarse({}, datos(validos));
+    expect(auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(
+      "https://renderkyc.vercel.app/auth/confirm",
+    );
+    vi.unstubAllEnvs();
+  });
+
   it("arma el enlace con host y protocolo si no llega el encabezado origin", async () => {
     const { headers } = await import("next/headers");
     vi.mocked(headers).mockResolvedValueOnce(
@@ -155,6 +166,8 @@ describe("cerrarSesion", () => {
   it("cierra la sesión y vuelve a /login", async () => {
     auth.signOut.mockResolvedValue({ error: null });
     await expect(cerrarSesion()).rejects.toThrow("REDIRECT:/login");
-    expect(auth.signOut).toHaveBeenCalled();
+    // "local" borra la sesión de este navegador antes de llamar a la red,
+    // así que se puede salir aunque Supabase no responda.
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 });

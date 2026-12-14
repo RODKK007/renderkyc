@@ -13,8 +13,14 @@ function texto(formData: FormData, campo: string): string {
   return typeof valor === "string" ? valor : "";
 }
 
-/** URL base del sitio (ej. https://renderkyc.vercel.app) para armar enlaces. */
+/**
+ * URL base del sitio (ej. https://renderkyc.vercel.app) para armar enlaces.
+ * Usa NEXT_PUBLIC_SITE_URL si está definida: los encabezados de la petición
+ * los controla el cliente y no son confiables.
+ */
 async function origenDeLaPeticion(): Promise<string> {
+  const sitio = process.env.NEXT_PUBLIC_SITE_URL;
+  if (sitio) return sitio.replace(/\/+$/, "");
   const h = await headers();
   const origen = h.get("origin");
   if (origen) return origen;
@@ -85,6 +91,8 @@ export async function registrarse(
 
 export async function cerrarSesion(): Promise<void> {
   const supabase = await crearClienteServidor();
-  await supabase.auth.signOut();
+  // "local" borra la sesión de este navegador antes de llamar a la red: se
+  // puede salir aunque Supabase no responda.
+  await supabase.auth.signOut({ scope: "local" });
   redirect(RUTA_LOGIN);
 }

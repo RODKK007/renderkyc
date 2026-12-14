@@ -119,6 +119,16 @@ describe("registrarse", () => {
     });
   });
 
+  it("avisa si el correo ya tiene cuenta (Supabase responde sin identidades)", async () => {
+    auth.signUp.mockResolvedValue({
+      data: { user: { id: "x", identities: [] } },
+      error: null,
+    });
+    const estado = await registrarse({}, datos(validos));
+    expect(estado.enviado).toBeFalsy();
+    expect(estado.mensaje).toBe("Ya existe una cuenta con ese correo. Inicia sesión.");
+  });
+
   it("arma el enlace con host y protocolo si no llega el encabezado origin", async () => {
     const { headers } = await import("next/headers");
     vi.mocked(headers).mockResolvedValueOnce(

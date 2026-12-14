@@ -31,6 +31,15 @@ export function decidirRedireccion(
  */
 export function rutaSegura(valor: string | null | undefined): string | null {
   if (!valor || !valor.startsWith("/")) return null;
-  if (valor.startsWith("//") || valor.startsWith("/\\")) return null;
-  return valor;
+  // Se interpreta igual que lo haría el navegador (que, por ejemplo, borra
+  // tabulaciones y convierte "\" en "/") y se exige que siga en este sitio.
+  const base = "http://renderkyc.invalid";
+  let url: URL;
+  try {
+    url = new URL(valor, base);
+  } catch {
+    return null;
+  }
+  if (url.origin !== base) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
 }

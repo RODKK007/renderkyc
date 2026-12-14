@@ -10,19 +10,27 @@ import { configSupabase } from "./config";
 export async function actualizarSesion(request: NextRequest) {
   const { url, anonKey } = configSupabase();
   let respuesta = NextResponse.next({ request });
+  // Encabezados que Supabase pide al renovar la sesión (Cache-Control: no-store,
+  // etc.): sin ellos un CDN podría guardar la respuesta y entregar la sesión
+  // de un usuario a otro.
+  let encabezadosSesion: Record<string, string> = {};
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesParaGuardar) {
+      setAll(cookiesParaGuardar, encabezados) {
         for (const { name, value } of cookiesParaGuardar) {
           request.cookies.set(name, value);
         }
         respuesta = NextResponse.next({ request });
         for (const { name, value, options } of cookiesParaGuardar) {
           respuesta.cookies.set(name, value, options);
+        }
+        encabezadosSesion = { ...encabezadosSesion, ...encabezados };
+        for (const [nombre, valor] of Object.entries(encabezadosSesion)) {
+          respuesta.headers.set(nombre, valor);
         }
       },
     },
@@ -39,6 +47,9 @@ export async function actualizarSesion(request: NextRequest) {
     // Conservar las cookies de sesión que Supabase haya actualizado.
     for (const cookie of respuesta.cookies.getAll()) {
       redireccion.cookies.set(cookie);
+    }
+    for (const [nombre, valor] of Object.entries(encabezadosSesion)) {
+      redireccion.headers.set(nombre, valor);
     }
     return redireccion;
   }

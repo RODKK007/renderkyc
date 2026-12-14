@@ -46,7 +46,10 @@ describe("rutaSegura", () => {
     ["/\\sitio-malo.com"],
     ["formularios"],
     ["javascript:alert(1)"],
-  ])("rechaza %s", (valor) => {
+    ["/\t/sitio-malo.com"],
+    ["/\n/sitio-malo.com"],
+    ["/\r\n/sitio-malo.com"],
+  ])("rechaza %j", (valor) => {
     expect(rutaSegura(valor)).toBeNull();
   });
 });

@@ -63,13 +63,21 @@ export async function registrarse(
 
   const origen = await origenDeLaPeticion();
   const supabase = await crearClienteServidor();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: resultado.data.correo,
     password: resultado.data.contrasena,
     options: { emailRedirectTo: `${origen}/auth/confirm` },
   });
   if (error) {
     return { mensaje: traducirErrorAuth(error), valores: { correo } };
+  }
+  // Si el correo ya tiene cuenta, Supabase no da error ni envía correo:
+  // devuelve un usuario sin identidades.
+  if (data?.user?.identities?.length === 0) {
+    return {
+      mensaje: traducirErrorAuth({ code: "user_already_exists" }),
+      valores: { correo },
+    };
   }
 
   return { enviado: true, valores: { correo: resultado.data.correo } };

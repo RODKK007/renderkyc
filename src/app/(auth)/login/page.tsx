@@ -9,7 +9,9 @@ export const metadata: Metadata = { title: "Iniciar sesión · RenderKYC" };
 
 const AVISOS: Record<string, string> = {
   confirmacion:
-    "El enlace de confirmación no es válido o ya venció. Inicia sesión o vuelve a crear tu cuenta.",
+    "No pudimos completar la confirmación desde este enlace. Si ya lo abriste antes " +
+    "o lo abriste en otro dispositivo, tu cuenta puede estar confirmada: intenta " +
+    "iniciar sesión. Si no funciona, crea tu cuenta de nuevo.",
 };
 
 export default function PaginaLogin({ searchParams }: PageProps<"/login">) {

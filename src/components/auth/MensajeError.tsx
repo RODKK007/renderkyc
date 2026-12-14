@@ -4,7 +4,7 @@ export function MensajeError({ texto }: { texto?: string }) {
   return (
     <p
       role="alert"
-      className="rounded-lg border-2 border-peligro bg-peligro-claro px-4 py-3 text-base font-medium text-peligro"
+      className="rounded-lg border border-peligro bg-peligro-claro px-4 py-3 text-base font-medium text-peligro"
     >
       {texto}
     </p>

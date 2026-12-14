@@ -47,11 +47,11 @@ export function FormularioLogin({ accion, siguiente, aviso }: Props) {
       <Button type="submit" disabled={enviando}>
         {enviando ? "Entrando…" : "Iniciar sesión"}
       </Button>
-      <p className="text-base text-texto-suave">
+      <p className="text-center text-base text-texto-suave">
         ¿No tienes cuenta?{" "}
         <Link
           href="/registro"
-          className="font-semibold text-primario underline underline-offset-2 hover:text-primario-hover"
+          className="font-semibold text-texto underline underline-offset-2 hover:text-primario-hover"
         >
           Crear cuenta
         </Link>

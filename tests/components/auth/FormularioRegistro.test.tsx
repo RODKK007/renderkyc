@@ -70,4 +70,38 @@ describe("FormularioRegistro", () => {
     );
     expect(screen.queryByLabelText("Contraseña")).not.toBeInTheDocument();
   });
+
+  it("si el correo tiene un problema, lo marca y lleva el foco a ese campo", async () => {
+    const accion = vi.fn(
+      async (): Promise<EstadoFormulario> => ({
+        errores: { correo: "Escribe un correo válido." },
+        valores: { correo: "ana@" },
+      }),
+    );
+    render(<FormularioRegistro accion={accion} />);
+    const correo = screen.getByLabelText("Correo electrónico");
+    await userEvent.type(correo, "ana@");
+    await userEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
+    await waitFor(() => expect(correo).toHaveFocus());
+    expect(correo).toHaveAttribute("aria-invalid", "true");
+    expect(correo).toHaveAccessibleDescription("Escribe un correo válido.");
+    expect(correo).toHaveValue("ana@");
+  });
+
+  it("al corregir el correo, el aviso de error se quita", async () => {
+    const accion = vi.fn(
+      async (): Promise<EstadoFormulario> => ({
+        errores: { correo: "Escribe un correo válido." },
+        valores: { correo: "ana@" },
+      }),
+    );
+    render(<FormularioRegistro accion={accion} />);
+    const correo = screen.getByLabelText("Correo electrónico");
+    await userEvent.type(correo, "ana@");
+    await userEvent.click(screen.getByRole("button", { name: "Crear cuenta" }));
+    await waitFor(() => expect(correo).toHaveAttribute("aria-invalid", "true"));
+    await userEvent.type(correo, "ejemplo.com");
+    expect(correo).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByText("Escribe un correo válido.")).toBeNull();
+  });
 });

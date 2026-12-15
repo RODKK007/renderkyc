@@ -6,6 +6,12 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
 ## Sin publicar
 
+- Ajustes de uso (revisión del director, 15 dic 2026): al crear un formulario
+  se elige primero plantilla o en blanco y luego el nombre; crear otro
+  formulario ya no se queda bloqueado y, si falla, sale un mensaje claro;
+  botones «Deshacer» y «Rehacer» en el editor; ocultar una sección sin
+  eliminarla; menos confirmaciones al eliminar; mensajes claros en el correo
+  de «Crear cuenta».
 - Descargar la plantilla como archivo y cargarla en «Mis formularios» como
   copia nueva (PR #19).
 - Documentación de la entrega: diagrama de arquitectura en el README,

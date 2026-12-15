@@ -123,6 +123,8 @@ interface Seccion {
   id: string;
   titulo: string;
   preguntas: Pregunta[];
+  oculta?: boolean;   // oculta: se conserva en el editor, pero no sale en la
+                      // vista previa ni en las descargas (HTML/PDF)
 }
 
 interface Formulario {

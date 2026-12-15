@@ -114,12 +114,17 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 
 ## Cómo usar el editor
 
-1. Inicia sesión y, en **Mis formularios**, toca **Crear nuevo formulario** y
-   elige persona natural o persona jurídica. Cada uno parte de una plantilla
-   base que puedes cambiar.
+1. Inicia sesión y, en **Mis formularios**, toca **Crear nuevo formulario**.
+   Primero eliges cómo empezar: con la plantilla de persona natural, con la
+   de persona jurídica o con un formulario en blanco. Justo después escribes
+   el nombre del formulario. Todo se puede cambiar después.
 2. En el editor, a la izquierda están las secciones. Toca el título de una
    sección para desplegar sus preguntas. Con los iconos puedes cambiar su
-   nombre, subirla, bajarla o eliminarla.
+   nombre, subirla, bajarla, ocultarla (se conserva, pero no sale en la
+   vista previa ni en las descargas) o eliminarla. Solo se pide confirmar
+   al eliminar una sección que tiene preguntas.
+   Si te equivocas, **Deshacer** y **Rehacer** (arriba, junto a
+   **Descargar**) recuperan el cambio; también sirven Ctrl+Z y Ctrl+Y.
 3. **Agregar pregunta** y el lápiz de una pregunta abren una ventana donde eliges
    el tipo (texto corto, párrafo, numérico, moneda, porcentaje, fecha, sí o no,
    lista de opciones), si es obligatoria y si solo se muestra según la

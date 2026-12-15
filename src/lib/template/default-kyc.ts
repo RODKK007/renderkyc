@@ -23,6 +23,8 @@ interface SeccionPlantilla {
 export interface OpcionesCreacion {
   generarId?: () => string;
   ahora?: Date;
+  /** Nombre que eligió el usuario; si viene vacío se usa el de siempre. */
+  titulo?: string;
 }
 
 type Extra = Partial<PreguntaPlantilla>;
@@ -225,17 +227,17 @@ const SECCIONES_JURIDICA: SeccionPlantilla[] = [
 ];
 
 function armar(
-  titulo: string,
+  tituloBase: string,
   tipoPersona: TipoPersona,
   secciones: SeccionPlantilla[],
-  { generarId = idNuevo, ahora = new Date() }: OpcionesCreacion,
+  { generarId = idNuevo, ahora = new Date(), titulo }: OpcionesCreacion,
 ): Formulario {
   const idsPorClave = new Map<string, string>();
   const fechaIso = ahora.toISOString();
 
   return {
     id: generarId(),
-    titulo,
+    titulo: titulo?.trim() || tituloBase,
     tipoPersona,
     creadoEn: fechaIso,
     actualizadoEn: fechaIso,
@@ -263,6 +265,14 @@ export function crearFormularioNatural(opciones: OpcionesCreacion = {}): Formula
 
 export function crearFormularioJuridica(opciones: OpcionesCreacion = {}): Formulario {
   return armar("KYC persona jurídica", "juridica", SECCIONES_JURIDICA, opciones);
+}
+
+/** Formulario sin secciones ni preguntas, para armarlo desde cero. */
+export function crearFormularioVacio(
+  tipoPersona: TipoPersona,
+  opciones: OpcionesCreacion = {},
+): Formulario {
+  return armar("Formulario sin nombre", tipoPersona, [], opciones);
 }
 
 export function crearFormulario(

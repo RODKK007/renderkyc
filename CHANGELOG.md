@@ -1,0 +1,57 @@
+# Historial de cambios
+
+Hitos del proyecto, del más reciente al más antiguo. Cada hito tiene un tag
+de git (punto de regreso seguro) y su PR en GitHub. El detalle está en los
+commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
+
+## Sin publicar
+
+- Documentación de la entrega: diagrama de arquitectura en el README,
+  `docs/specs/` y este historial (issue #16).
+
+## v0.7-supabase — 14 dic 2026 (PR #15)
+
+- Los formularios se guardan en Supabase: tabla `formularios` con seguridad
+  por filas (cada usuario ve solo los suyos).
+- La primera vez, una cuenta vacía recibe los formularios guardados en ese
+  navegador.
+
+## v0.6-parrafos — 14 dic 2026 (PR #13)
+
+- Los cuadros de párrafo de la vista previa y del HTML no se salen de su
+  tarjeta y crecen con el texto, también al imprimir.
+
+## v0.5-exportar-pdf — 14 dic 2026 (PR #12)
+
+- Descarga del formulario como PDF rellenable (pdf-lib), con casillas,
+  listas desplegables, notas para las condicionales y descripción de cada
+  campo para lectores de pantalla.
+- Listas que permiten varias respuestas (casillas cuadradas) en el editor,
+  la vista previa, el HTML y el PDF.
+- Al guardar una pregunta con errores, la vista va al primer campo con
+  error.
+
+## v0.4-exportar-html — 14 dic 2026 (PR #9)
+
+- Ventana «Descargar formulario» y exportación a un archivo HTML
+  independiente, con condicionales, «Otra, especifique» e impresión.
+
+## v0.3-diseno — 14 dic 2026 (PR #7)
+
+- Rediseño monocromático según el diseño de referencia (fuente Inter,
+  contraste ajustado).
+- Editar preguntas en una ventana emergente, reordenar arrastrando (también
+  entre secciones y con el teclado) y paneles de ancho ajustable.
+
+## v0.2-login-editor — 14 dic 2026 (PR #3 y #5)
+
+- Acceso con Supabase Auth: iniciar sesión, crear cuenta con confirmación
+  por correo, rutas protegidas.
+- Editor visual de secciones y preguntas con vista previa en vivo,
+  plantillas base de persona natural y jurídica, listas precargadas y
+  preguntas condicionales.
+
+## Base del proyecto
+
+- Next.js 16, TypeScript, Tailwind CSS, Vitest y componentes visuales
+  compartidos (botón, campo, tarjeta).

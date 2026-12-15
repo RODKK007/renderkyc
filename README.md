@@ -6,14 +6,59 @@ editar y exportar formularios de persona natural y persona jurídica **sin
 escribir código**: el formulario se arma con secciones y preguntas desde un
 editor visual, y se exporta a HTML y a PDF rellenable.
 
-> Estado: en desarrollo (proyecto final de Tópicos Especiales II, UTP).
-> Por ahora existe la base del proyecto: Next.js, pruebas y componentes
-> visuales compartidos.
+> Estado: versión de entrega (proyecto final de Tópicos Especiales II, UTP).
+> Incluye acceso de usuarios, editor visual con vista previa en vivo,
+> exportación a HTML y a PDF rellenable, y formularios guardados en Supabase.
+> Especificación en [`docs/specs/`](docs/specs/) e historial en
+> [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Tecnologías
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Vitest ·
 Supabase (Auth + Postgres) · Zod · pdf-lib · Vercel
+
+## Arquitectura
+
+Un solo objeto `Formulario` (validado con Zod en
+`src/lib/template/schema.ts`) es la fuente de verdad: el editor lo cambia y
+la vista previa y las dos exportaciones lo leen, sin formatos propios.
+
+```mermaid
+flowchart LR
+  U["Personal de finanzas<br/>(navegador)"]
+
+  subgraph Vercel["Next.js 16 en Vercel"]
+    P["proxy.ts<br/>sesión y rutas protegidas"]
+    A["Acceso<br/>/login · /registro · /auth/confirm"]
+    L["Mis formularios<br/>/formularios"]
+    E["Editor + vista previa en vivo<br/>/formularios/[id]"]
+    M[("Modelo único<br/>Formulario (Zod)")]
+    X["Exportación (en el navegador)<br/>HTML · PDF rellenable (pdf-lib)"]
+    R["Listas precargadas<br/>país · identificación · origen de fondos"]
+  end
+
+  subgraph Supabase
+    AU["Auth<br/>usuarios y sesiones"]
+    DB[("Postgres<br/>tabla formularios + RLS")]
+  end
+
+  U --> P --> A & L & E
+  A <--> AU
+  L & E <--> M
+  M <-->|"guardar / leer<br/>(solo los del usuario)"| DB
+  M --> X
+  R --> E & X
+  X -->|"archivo .html / .pdf"| U
+```
+
+- **Acceso:** Supabase Auth con cookies (`@supabase/ssr`). `proxy.ts`
+  refresca la sesión en cada petición y manda a `/login` a quien entra sin
+  sesión a `/formularios`.
+- **Datos:** cada fila de `formularios` guarda el formulario completo
+  (`jsonb`). La seguridad por filas (RLS) deja a cada usuario ver y cambiar
+  solo los suyos; la app usa la *anon key*, nunca la `service_role`.
+- **Exportación:** el HTML y el PDF se generan en el navegador desde el mismo
+  objeto; no pasan por el servidor ni por Supabase.
 
 ## Requisitos
 
@@ -112,10 +157,12 @@ carpeta: ambos usan `.next` y el servidor se rompe.
   marcan con casillas cuadradas (las de una sola respuesta usan círculos).
   Preguntas condicionales (una lista de varias respuestas no puede
   condicionar otras preguntas).
-- Exportación a HTML y a PDF rellenable; exportar/importar la plantilla como
-  archivo para compartirla.
+- Exportación a HTML y a PDF rellenable.
 
 ## Limitaciones conocidas
+
+- Exportar e importar la plantilla como archivo (para compartirla o
+  versionarla a mano) está en el alcance, pero todavía no está construido.
 
 - En el PDF, una lista obligatoria de varias respuestas lleva el asterisco,
   pero el lector de PDF no exige marcar al menos una casilla.

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import { IconoLapiz, clasesBoton } from "@/components/ui";
-import { almacenNavegador, type AlmacenFormularios } from "@/lib/almacen/formularios";
+import { almacenApp } from "@/lib/almacen/app";
+import type { AlmacenFormularios } from "@/lib/almacen/formularios";
 import type { Formulario } from "@/lib/template/schema";
 
 const enlaceVolver =
@@ -15,7 +16,7 @@ const enlaceVolver =
 /** Vista previa de un formulario guardado, sin el editor. */
 export function VistaPreviaFormulario({
   id,
-  almacen = almacenNavegador(),
+  almacen = almacenApp(),
 }: {
   id: string;
   almacen?: AlmacenFormularios;

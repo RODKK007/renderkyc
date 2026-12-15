@@ -13,10 +13,8 @@ import {
   IconoPapelera,
   Insignia,
 } from "@/components/ui";
-import {
-  almacenNavegador,
-  type AlmacenFormularios,
-} from "@/lib/almacen/formularios";
+import { almacenApp } from "@/lib/almacen/app";
+import type { AlmacenFormularios } from "@/lib/almacen/formularios";
 import { crearFormulario } from "@/lib/template/default-kyc";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, TipoPersona } from "@/lib/template/schema";
@@ -42,7 +40,7 @@ const TIPOS: { tipo: TipoPersona; descripcion: string }[] = [
 ];
 
 export function ListaFormularios({
-  almacen = almacenNavegador(),
+  almacen = almacenApp(),
 }: {
   almacen?: AlmacenFormularios;
 }) {
@@ -103,8 +101,9 @@ export function ListaFormularios({
           </p>
           <p className="mt-4 text-base text-texto-suave">
             Si es tu primera vez usando RenderKYC, crea tu primer formulario
-            para empezar a recopilar información de tus clientes. Por ahora los
-            formularios se guardan solo en este navegador.
+            para empezar a recopilar información de tus clientes. Tus
+            formularios se guardan en tu cuenta: puedes abrirlos desde
+            cualquier equipo.
           </p>
         </div>
         <Button onClick={() => setEligiendo(true)}>

@@ -1,9 +1,9 @@
 import { esquemaFormulario, type Formulario } from "@/lib/template/schema";
 
 /**
- * Dónde se guardan los formularios. Por ahora en el navegador
- * (localStorage); la rama de persistencia cambiará la implementación por
- * Supabase sin tocar a quien la usa. Por eso la interfaz es asíncrona.
+ * Dónde se guardan los formularios. La app usa Supabase (ver ./app.ts y
+ * ./supabase.ts); este archivo tiene la versión del navegador (localStorage),
+ * que queda para leer los formularios guardados antes de pasar a la cuenta.
  */
 export interface AlmacenFormularios {
   listar(): Promise<Formulario[]>;
@@ -71,11 +71,4 @@ export function crearAlmacenNavegador(storagePropio?: Storage): AlmacenFormulari
       escribir(datos);
     },
   };
-}
-
-let instancia: AlmacenFormularios | undefined;
-
-/** Almacén compartido por toda la app (misma instancia en cada render). */
-export function almacenNavegador(): AlmacenFormularios {
-  return (instancia ??= crearAlmacenNavegador());
 }

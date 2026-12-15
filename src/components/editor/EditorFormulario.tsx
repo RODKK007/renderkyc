@@ -33,10 +33,8 @@ import {
 } from "@/components/ui";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { generarId } from "@/lib/id";
-import {
-  almacenNavegador,
-  type AlmacenFormularios,
-} from "@/lib/almacen/formularios";
+import { almacenApp } from "@/lib/almacen/app";
+import type { AlmacenFormularios } from "@/lib/almacen/formularios";
 import { origenesPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
@@ -82,7 +80,7 @@ export interface EditorFormularioProps {
 
 export function EditorFormulario({
   id,
-  almacen = almacenNavegador(),
+  almacen = almacenApp(),
 }: EditorFormularioProps) {
   const [estado, dispatch] = useReducer(reducirEditor, estadoInicial);
   const [edicion, setEdicion] = useState<Edicion | null>(null);

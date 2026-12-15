@@ -6,6 +6,10 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
 ## Sin publicar
 
+- Las advertencias antes de eliminar (un formulario o una sección con
+  preguntas) salen en una ventana propia de la app, con textos más claros:
+  qué se pierde, qué preguntas de otras secciones se ven afectadas y si se
+  puede deshacer. El foco empieza en «Cancelar».
 - Ajustes de uso (revisión del director, 15 dic 2026): al crear un formulario
   se elige primero plantilla o en blanco y luego el nombre; crear otro
   formulario ya no se queda bloqueado y, si falla, sale un mensaje claro;

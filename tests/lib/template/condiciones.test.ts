@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dependientesFueraDeSeccion,
   formularioParaEntregar,
   origenesPosibles,
   preguntasVisibles,
@@ -129,5 +130,18 @@ describe("formulario para entregar (sin secciones ocultas)", () => {
   it("sin secciones ocultas devuelve el mismo formulario", () => {
     const sinOcultas = { ...f, secciones: f.secciones.map((s) => ({ ...s, oculta: undefined })) };
     expect(formularioParaEntregar(sinOcultas)).toBe(sinOcultas);
+  });
+});
+
+describe("dependientes fuera de una sección", () => {
+  it("lista las preguntas de otras secciones que dependen de esa sección", () => {
+    const entidad: Pregunta = { ...nombre, id: "entidad", texto: "Entidad", condicion: { preguntaId: "cargo", valorEsperado: "Ministro" } };
+    const conOtra: Formulario = { ...f, secciones: [...f.secciones, { id: "s3", titulo: "Más", preguntas: [entidad] }] };
+    expect(dependientesFueraDeSeccion(conOtra, "s2").map((p) => p.id)).toEqual(["entidad"]);
+  });
+
+  it("no cuenta las que dependen de otra pregunta de la misma sección", () => {
+    expect(dependientesFueraDeSeccion(f, "s2")).toEqual([]);
+    expect(dependientesFueraDeSeccion(f, "no-existe")).toEqual([]);
   });
 });

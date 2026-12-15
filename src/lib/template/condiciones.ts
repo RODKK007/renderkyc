@@ -84,3 +84,17 @@ export function formularioParaEntregar(f: Formulario): Formulario {
     }));
   return { ...f, secciones };
 }
+
+/**
+ * Preguntas de otras secciones cuya condición apunta a una pregunta de esta
+ * sección: si la sección se elimina, dejan de depender y se muestran siempre.
+ */
+export function dependientesFueraDeSeccion(f: Formulario, seccionId: string): Pregunta[] {
+  const seccion = f.secciones.find((s) => s.id === seccionId);
+  if (!seccion) return [];
+  const propias = new Set(seccion.preguntas.map((p) => p.id));
+  return f.secciones
+    .filter((s) => s.id !== seccionId)
+    .flatMap((s) => s.preguntas)
+    .filter((p) => p.condicion && propias.has(p.condicion.preguntaId));
+}

@@ -208,16 +208,42 @@ describe("EditorFormulario", () => {
     expect(screen.getByRole("alert")).toHaveFocus();
   });
 
-  it("no elimina una sección con preguntas si el usuario no lo confirma", async () => {
-    vi.mocked(window.confirm).mockReturnValue(false);
+  it("pregunta en una ventana propia antes de eliminar una sección con preguntas", async () => {
     const { editor } = await abrir();
-    await userEvent.click(
-      within(editor()).getByRole("button", { name: "Eliminar sección «Datos»" }),
-    );
-    expect(window.confirm).toHaveBeenCalledWith(
-      "¿Eliminar la sección «Datos» y su pregunta? Si te equivocas, puedes usar «Deshacer».",
-    );
+    const boton = within(editor()).getByRole("button", { name: "Eliminar sección «Datos»" });
+    await userEvent.click(boton);
+    const ventana = screen.getByRole("alertdialog", { name: "¿Eliminar la sección «Datos»?" });
+    expect(ventana).toHaveTextContent("También se eliminará su pregunta.");
+    expect(ventana).toHaveTextContent("puedes recuperarla con «Deshacer»");
+    await userEvent.click(within(ventana).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(boton).toHaveFocus();
     expect(within(editor()).getByRole("region", { name: "Datos" })).toBeInTheDocument();
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  it("avisa qué preguntas de otras secciones dejarán de depender de la sección", async () => {
+    const f = fixture();
+    f.secciones.push({
+      id: "s3",
+      titulo: "Más datos",
+      preguntas: [
+        {
+          id: "entidad",
+          texto: "Entidad pública",
+          tipo: "texto_corto",
+          obligatoria: false,
+          condicion: { preguntaId: "pep", valorEsperado: "Sí" },
+        },
+      ],
+    });
+    const { editor } = await abrir(f);
+    await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar sección «PEP»" }));
+    const ventana = screen.getByRole("alertdialog", { name: "¿Eliminar la sección «PEP»?" });
+    expect(ventana).toHaveTextContent("También se eliminarán sus 2 preguntas.");
+    expect(ventana).toHaveTextContent(
+      "Esta pregunta de otra sección depende de ella y pasará a mostrarse siempre: «Entidad pública».",
+    );
   });
 
   it("explica por qué no se puede mover una pregunta", async () => {
@@ -241,6 +267,9 @@ describe("EditorFormulario", () => {
     await userEvent.click(
       within(editor()).getByRole("button", { name: "Eliminar sección «Datos»" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar sección" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Agregar sección" })).toHaveFocus();
     expect(within(editor()).queryByRole("region", { name: "Datos" })).not.toBeInTheDocument();
     expect(within(editor()).getByRole("region", { name: "PEP" })).toBeInTheDocument();
   });

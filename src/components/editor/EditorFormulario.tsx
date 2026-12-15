@@ -26,6 +26,7 @@ import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import {
   Button,
   Dialogo,
+  DialogoConfirmar,
   IconoDeshacer,
   IconoDescarga,
   IconoLapiz,
@@ -37,10 +38,10 @@ import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { generarId } from "@/lib/id";
 import { almacenApp } from "@/lib/almacen/app";
 import type { AlmacenFormularios } from "@/lib/almacen/formularios";
-import { origenesPosibles } from "@/lib/template/condiciones";
+import { dependientesFueraDeSeccion, origenesPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
-import type { Formulario, Pregunta } from "@/lib/template/schema";
+import type { Formulario, Pregunta, Seccion } from "@/lib/template/schema";
 import { CampoNombre } from "./CampoNombre";
 import {
   anuncios,
@@ -90,6 +91,7 @@ export function EditorFormulario({
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [anchoPanel, setAnchoPanel] = useState(ANCHO_PANEL.inicial);
   const [descargando, setDescargando] = useState(false);
+  const [seccionPorEliminar, setSeccionPorEliminar] = useState<Seccion | null>(null);
   /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
   const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
@@ -172,7 +174,8 @@ export function EditorFormulario({
   // Atajos de teclado: Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehace (Cmd en
   // Mac). No se usan mientras se escribe en un campo (ahí deshacen el texto)
   // ni con una ventana abierta.
-  const hayVentana = Boolean(edicion) || descargando || renombrando !== null;
+  const hayVentana =
+    Boolean(edicion) || descargando || renombrando !== null || seccionPorEliminar !== null;
   useEffect(() => {
     if (hayVentana) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -209,6 +212,14 @@ export function EditorFormulario({
       ? [idBoton("subir", id), idBoton("bajar", id)]
       : [idBoton("bajar", id), idBoton("subir", id)];
 
+  const eliminarSeccionYa = (seccion: Seccion) => {
+    cambiar(
+      (f) => op.eliminarSeccion(f, seccion.id),
+      `Se eliminó la sección «${seccion.titulo}».`,
+    );
+    enfocar("btn-agregar-seccion");
+  };
+
   const acciones: AccionesSeccion = {
     empezarRenombrar: (seccionId) => {
       setEdicion(null);
@@ -227,22 +238,8 @@ export function EditorFormulario({
     eliminarSeccion: (seccion) => {
       // Solo se pregunta si se pierden preguntas; una sección vacía se borra
       // directo. En los dos casos se puede deshacer.
-      const n = seccion.preguntas.length;
-      if (
-        n > 0 &&
-        !window.confirm(
-          `¿Eliminar la sección «${seccion.titulo}» ${
-            n === 1 ? "y su pregunta" : `y sus ${n} preguntas`
-          }? Si te equivocas, puedes usar «Deshacer».`,
-        )
-      ) {
-        return;
-      }
-      cambiar(
-        (f) => op.eliminarSeccion(f, seccion.id),
-        `Se eliminó la sección «${seccion.titulo}».`,
-      );
-      enfocar("btn-agregar-seccion");
+      if (seccion.preguntas.length > 0) setSeccionPorEliminar(seccion);
+      else eliminarSeccionYa(seccion);
     },
     ocultarSeccion: (seccion) => {
       // Si otras preguntas dependen de esta sección, el aviso lo explica.
@@ -604,6 +601,21 @@ export function EditorFormulario({
         alCerrar={() => setDescargando(false)}
       />
 
+      <DialogoConfirmar
+        abierto={seccionPorEliminar !== null}
+        titulo={`¿Eliminar la sección «${seccionPorEliminar?.titulo ?? ""}»?`}
+        textoConfirmar="Eliminar sección"
+        alConfirmar={() => {
+          if (seccionPorEliminar) eliminarSeccionYa(seccionPorEliminar);
+          setSeccionPorEliminar(null);
+        }}
+        alCancelar={() => setSeccionPorEliminar(null)}
+      >
+        {seccionPorEliminar && (
+          <TextoEliminarSeccion formulario={formulario} seccion={seccionPorEliminar} />
+        )}
+      </DialogoConfirmar>
+
       <Dialogo
         abierto={Boolean(seccionEdicion)}
         titulo={
@@ -638,5 +650,38 @@ export function EditorFormulario({
         )}
       </Dialogo>
     </div>
+  );
+}
+
+/** Qué se pierde al eliminar una sección, para la ventana de confirmación. */
+function TextoEliminarSeccion({
+  formulario,
+  seccion,
+}: {
+  formulario: Formulario;
+  seccion: Seccion;
+}) {
+  const n = seccion.preguntas.length;
+  const dependientes = dependientesFueraDeSeccion(formulario, seccion.id);
+  const lista = dependientes.map((p) => `«${p.texto}»`).join(", ");
+  return (
+    <>
+      <p>
+        {n === 1
+          ? "También se eliminará su pregunta."
+          : `También se eliminarán sus ${n} preguntas.`}
+      </p>
+      {dependientes.length > 0 && (
+        <p>
+          {dependientes.length === 1
+            ? `Esta pregunta de otra sección depende de ella y pasará a mostrarse siempre: ${lista}.`
+            : `Estas preguntas de otras secciones dependen de ella y pasarán a mostrarse siempre: ${lista}.`}
+        </p>
+      )}
+      <p className="text-texto-suave">
+        Si te equivocas, puedes recuperarla con «Deshacer». Si solo quieres
+        que no salga en el formulario, puedes ocultarla en vez de eliminarla.
+      </p>
+    </>
   );
 }

@@ -40,7 +40,7 @@ describe("ListaFormularios", () => {
     ).toHaveAttribute("href", `/formularios/${f.id}/vista-previa`);
   });
 
-  it("elimina un formulario solo después de confirmar", async () => {
+  it("elimina un formulario solo después de confirmar en una ventana propia", async () => {
     const almacen = crearAlmacenNavegador();
     await almacen.guardar(crearFormularioJuridica());
     render(<ListaFormularios almacen={almacen} />);
@@ -48,13 +48,25 @@ describe("ListaFormularios", () => {
       name: "Eliminar «KYC persona jurídica»",
     });
 
-    vi.mocked(window.confirm).mockReturnValueOnce(false);
     await userEvent.click(eliminar);
+    const ventana = screen.getByRole("alertdialog", {
+      name: "¿Eliminar el formulario «KYC persona jurídica»?",
+    });
+    expect(ventana).toHaveTextContent("Esto no se puede deshacer.");
+    expect(ventana).toHaveTextContent("«Copia de la plantilla»");
+    expect(within(ventana).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await userEvent.click(within(ventana).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(eliminar).toHaveFocus();
     expect(await almacen.listar()).toHaveLength(1);
 
     await userEvent.click(eliminar);
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar formulario" }));
     expect(await screen.findByText("Todavía no tienes formularios")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Crear nuevo formulario" })).toHaveFocus();
     expect(await almacen.listar()).toHaveLength(0);
+    expect(window.confirm).not.toHaveBeenCalled();
   });
 });
 
@@ -63,11 +75,12 @@ describe("ListaFormularios con errores", () => {
     const almacen = crearAlmacenNavegador();
     await almacen.guardar(crearFormularioJuridica());
     almacen.eliminar = vi.fn().mockRejectedValue(new Error("sin espacio"));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ListaFormularios almacen={almacen} />);
     await userEvent.click(
       await screen.findByRole("button", { name: "Eliminar «KYC persona jurídica»" }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Eliminar formulario" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No se pudo eliminar el formulario. Inténtalo de nuevo.",
     );

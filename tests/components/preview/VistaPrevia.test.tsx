@@ -55,12 +55,12 @@ describe("VistaPrevia", () => {
 
   it("muestra el detalle de PEP solo si se responde Sí", async () => {
     renderizar();
-    const pep = screen.getByRole("radiogroup", { name: /Es usted una persona expuesta/ });
+    const pep = screen.getByRole("radiogroup", { name: /Es usted, o ha sido en los últimos dos años, una persona expuesta/ });
     expect(screen.queryByLabelText(/^Cargo público/)).not.toBeInTheDocument();
 
     await userEvent.click(within(pep).getByRole("radio", { name: "Sí" }));
     expect(screen.getByLabelText(/^Cargo público/)).toHaveAccessibleDescription(
-      /^Este campo aparece solo porque la respuesta a «¿Es usted una persona expuesta.*» es «Sí»\.$/,
+      /^Este campo aparece solo porque la respuesta a «¿Es usted, o ha sido en los últimos dos años, una persona expuesta.*» es «Sí»\.$/,
     );
 
     await userEvent.click(within(pep).getByRole("radio", { name: "No" }));

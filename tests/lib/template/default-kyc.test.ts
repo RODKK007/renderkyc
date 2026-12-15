@@ -40,11 +40,32 @@ describe("plantilla base de persona natural", () => {
 
   it("muestra el detalle de PEP solo si la respuesta es Sí", () => {
     const pep = f.secciones[3].preguntas;
-    const esPep = pep.find((p) => p.texto.startsWith("¿Es usted una persona expuesta"));
+    const esPep = pep.find((p) => p.texto.startsWith("¿Es usted, o ha sido"));
     expect(esPep?.tipo).toBe("si_no");
     const dependientes = pep.filter((p) => p.condicion?.preguntaId === esPep?.id);
     expect(dependientes.length).toBeGreaterThanOrEqual(3);
     expect(dependientes.every((p) => p.condicion?.valorEsperado === "Sí")).toBe(true);
+  });
+
+  it("la sección PEP sigue la Ley 23 de 2015", () => {
+    const pep = f.secciones[3].preguntas;
+    // Art. 34: la condición de PEP dura hasta 2 años después de dejar el cargo.
+    expect(pep[0].texto).toBe(
+      "¿Es usted, o ha sido en los últimos dos años, una persona expuesta políticamente (PEP)?",
+    );
+    // Art. 4, num. 3 y 13: estrecho colaborador y familiares cercanos.
+    const relacionado = pep.find((p) => p.texto.includes("familiar cercano"));
+    expect(relacionado?.texto).toBe("¿Es familiar cercano o estrecho colaborador de una PEP?");
+    const tipo = pep.find((p) => p.texto === "Tipo de relación");
+    expect(tipo?.opciones).toEqual([
+      "Cónyuge",
+      "Padre o madre",
+      "Hijo o hija",
+      "Hermano o hermana",
+      "Estrecho colaborador",
+    ]);
+    // La ley dice «únicamente» esos familiares: no se ofrece «Otra».
+    expect(tipo?.permiteOtra).toBeFalsy();
   });
 
   it("usa formatos y listas preparadas en lugar de tipos nuevos", () => {

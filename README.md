@@ -47,7 +47,9 @@ npm run dev                  # http://localhost:3000
    [`supabase/migrations/20261214120000_formularios.sql`](supabase/migrations/20261214120000_formularios.sql).
    Crea la tabla `formularios` con seguridad por filas (RLS): cada usuario
    ve y cambia solo sus formularios. La primera vez que alguien entra con una
-   cuenta vacía, se suben los formularios que tenía guardados en ese navegador.
+   cuenta vacía, se suben los formularios que tenía guardados en ese navegador
+   (solo a esa primera cuenta; si la subida se corta, se completa en la
+   siguiente visita). El archivo se puede volver a ejecutar sin errores.
 
 El servicio de correo gratuito de Supabase envía pocos correos por hora; para
 uso real conviene configurar un SMTP propio.

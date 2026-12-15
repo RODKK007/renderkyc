@@ -11,9 +11,15 @@ let instancia: AlmacenFormularios | undefined;
  * Solo para componentes del navegador ("use client").
  */
 export function almacenApp(): AlmacenFormularios {
-  return (instancia ??= conSubidaInicial(
-    crearAlmacenSupabase(crearClienteNavegador()),
+  if (instancia) return instancia;
+  const cliente = crearClienteNavegador();
+  // Usuario con sesión (leído de la sesión guardada, sin ir a la red).
+  const usuarioActual = async () =>
+    (await cliente.auth.getSession()).data.session?.user.id ?? null;
+  return (instancia = conSubidaInicial(
+    crearAlmacenSupabase(cliente),
     crearAlmacenNavegador(),
     globalThis.localStorage,
+    usuarioActual,
   ));
 }

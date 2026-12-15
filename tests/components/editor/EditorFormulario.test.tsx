@@ -175,7 +175,6 @@ describe("EditorFormulario", () => {
     const { editor } = await abrir();
     await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
-    expect(window.confirm).toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("«Cargo público»");
     expect(within(editor()).queryByText(/Se muestra si/)).not.toBeInTheDocument();
   });
@@ -209,11 +208,16 @@ describe("EditorFormulario", () => {
     expect(screen.getByRole("alert")).toHaveFocus();
   });
 
-  it("no elimina si el usuario no lo confirma", async () => {
+  it("no elimina una sección con preguntas si el usuario no lo confirma", async () => {
     vi.mocked(window.confirm).mockReturnValue(false);
     const { editor } = await abrir();
-    await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «Nombre»" }));
-    expect(within(editor()).getByText("Nombre")).toBeInTheDocument();
+    await userEvent.click(
+      within(editor()).getByRole("button", { name: "Eliminar sección «Datos»" }),
+    );
+    expect(window.confirm).toHaveBeenCalledWith(
+      "¿Eliminar la sección «Datos» y su pregunta? Si te equivocas, puedes usar «Deshacer».",
+    );
+    expect(within(editor()).getByRole("region", { name: "Datos" })).toBeInTheDocument();
   });
 
   it("explica por qué no se puede mover una pregunta", async () => {
@@ -272,5 +276,91 @@ describe("EditorFormulario", () => {
     await userEvent.click(screen.getByRole("button", { name: "Descargar" }));
     expect(screen.getByRole("dialog", { name: "Descargar formulario" })).toBeInTheDocument();
     expect(screen.getByText("Plantilla: KYC de prueba")).toBeInTheDocument();
+  });
+});
+
+describe("EditorFormulario: deshacer y menos confirmaciones", () => {
+  it("elimina una pregunta sin preguntar y ofrece deshacerlo", async () => {
+    const { editor, almacen } = await abrir();
+    const deshacer = screen.getByRole("button", { name: "Deshacer" });
+    expect(deshacer).toBeDisabled();
+    await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «Nombre»" }));
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(within(editor()).queryByText("Nombre")).not.toBeInTheDocument();
+    expect(screen.getByText("Se eliminó la pregunta «Nombre».")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Deshacer la eliminación" }));
+    expect(within(editor()).getByText("Nombre")).toBeInTheDocument();
+    expect(screen.queryByText("Se eliminó la pregunta «Nombre».")).toBeNull();
+    await waitFor(async () =>
+      expect((await almacen.obtener("f1"))?.secciones[0].preguntas).toHaveLength(1),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Rehacer" }));
+    expect(within(editor()).queryByText("Nombre")).not.toBeInTheDocument();
+  });
+
+  it("deshace cualquier cambio con el botón Deshacer del encabezado", async () => {
+    await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Cambiar nombre del formulario" }));
+    const campo = screen.getByLabelText("Nombre del formulario");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "Otro nombre{Enter}");
+    await userEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    expect(screen.getByRole("heading", { level: 1, name: "KYC de prueba" })).toBeInTheDocument();
+  });
+
+  it("Ctrl+Z deshace y Ctrl+Y rehace cuando no se está escribiendo en un campo", async () => {
+    const { editor } = await abrir();
+    await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «Nombre»" }));
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(within(editor()).getByText("Nombre")).toBeInTheDocument();
+    await userEvent.keyboard("{Control>}y{/Control}");
+    expect(within(editor()).queryByText("Nombre")).not.toBeInTheDocument();
+  });
+
+  it("no pregunta antes de eliminar una sección vacía", async () => {
+    const { editor } = await abrir();
+    await userEvent.click(screen.getByRole("button", { name: "Agregar sección" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(
+      within(editor()).getByRole("button", { name: "Eliminar sección «Nueva sección»" }),
+    );
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(within(editor()).queryByRole("region", { name: "Nueva sección" })).toBeNull();
+  });
+});
+
+describe("EditorFormulario: ocultar secciones", () => {
+  it("oculta una sección sin eliminarla y la vuelve a mostrar", async () => {
+    const { editor, vista, almacen } = await abrir();
+    await userEvent.click(
+      within(editor()).getByRole("button", { name: "Ocultar sección «Datos»" }),
+    );
+    const seccion = within(editor()).getByRole("region", { name: /Datos/ });
+    expect(within(seccion).getByText("Oculta")).toBeInTheDocument();
+    expect(within(vista()).queryByRole("heading", { name: /Datos/ })).toBeNull();
+    expect(within(vista()).getByRole("heading", { name: "1. PEP" })).toBeInTheDocument();
+    await waitFor(async () =>
+      expect((await almacen.obtener("f1"))?.secciones[0].oculta).toBe(true),
+    );
+
+    const mostrar = within(editor()).getByRole("button", { name: "Mostrar sección «Datos»" });
+    expect(mostrar).toHaveFocus();
+    await userEvent.click(mostrar);
+    expect(within(vista()).getByRole("heading", { name: "1. Datos" })).toBeInTheDocument();
+  });
+});
+
+
+describe("EditorFormulario: deshacer junto al aviso", () => {
+  it("si al eliminar se quitaron condiciones, el aviso también ofrece deshacer", async () => {
+    const { editor } = await abrir();
+    await desplegar("PEP");
+    await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
+    await userEvent.click(screen.getByRole("button", { name: "Deshacer la eliminación" }));
+    expect(within(editor()).getByText("¿Es PEP?")).toBeInTheDocument();
+    expect(within(editor()).getByText("Se muestra si «¿Es PEP?» es «Sí»")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rehacer" })).toHaveFocus();
   });
 });

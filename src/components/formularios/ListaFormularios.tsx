@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   Button,
-  Dialogo,
   IconoDescarga,
   IconoLapiz,
   IconoMas,
@@ -16,29 +15,16 @@ import {
 import { almacenApp } from "@/lib/almacen/app";
 import type { AlmacenFormularios } from "@/lib/almacen/formularios";
 import { importarPlantilla, MAX_BYTES_PLANTILLA } from "@/lib/export/json";
-import { crearFormulario } from "@/lib/template/default-kyc";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
-import type { Formulario, TipoPersona } from "@/lib/template/schema";
+import type { Formulario } from "@/lib/template/schema";
 import { haceCuanto } from "@/lib/tiempo";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
+import { DialogoCrear } from "./DialogoCrear";
 
 const accion =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-base text-texto " +
   "hover:bg-gris-claro " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco";
-
-const TIPOS: { tipo: TipoPersona; descripcion: string }[] = [
-  {
-    tipo: "natural",
-    descripcion:
-      "Plantilla base de 6 secciones: datos personales, actividad económica, perfil financiero, PEP, perfil del inversionista y declaración.",
-  },
-  {
-    tipo: "juridica",
-    descripcion:
-      "Plantilla mínima con datos de la empresa, representante legal y declaración, para completar.",
-  },
-];
 
 export function ListaFormularios({
   almacen = almacenApp(),
@@ -48,7 +34,6 @@ export function ListaFormularios({
   const router = useRouter();
   const [formularios, setFormularios] = useState<Formulario[] | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
-  const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string>();
   const refArchivo = useRef<HTMLInputElement>(null);
 
@@ -63,18 +48,16 @@ export function ListaFormularios({
     };
   }, [almacen]);
 
-  async function crear(tipo: TipoPersona) {
-    setCreando(true);
-    setError(undefined);
-    const nuevo = crearFormulario(tipo);
-    try {
-      await almacen.guardar(nuevo);
-      router.push(`/formularios/${nuevo.id}`);
-    } catch {
-      setEligiendo(false);
-      setError("No se pudo crear el formulario. Inténtalo de nuevo.");
-      setCreando(false);
-    }
+  function abrirCreado(nuevo: Formulario) {
+    // La página puede quedar guardada al ir y volver: se deja lista para
+    // crear otro, sin botones bloqueados.
+    setEligiendo(false);
+    router.push(`/formularios/${nuevo.id}`);
+  }
+
+  /** El guardado terminó después del aviso de demora: se muestra en la lista. */
+  function actualizarLista() {
+    almacen.listar().then(setFormularios, () => {});
   }
 
   /** Carga una copia de una plantilla descargada antes y la abre. */
@@ -167,8 +150,8 @@ export function ListaFormularios({
             Todavía no tienes formularios
           </h2>
           <p className="mt-1 text-base text-texto-suave">
-            Usa «Crear nuevo formulario» para empezar desde una plantilla base,
-            o «Cargar plantilla» si tienes una copia guardada.
+            Usa «Crear nuevo formulario» para empezar desde una plantilla base o
+            en blanco, o «Cargar plantilla» si tienes una copia guardada.
           </p>
         </section>
       ) : (
@@ -186,60 +169,14 @@ export function ListaFormularios({
         </ul>
       )}
 
-      <Dialogo
+      <DialogoCrear
         abierto={eligiendo}
-        titulo="Crear nuevo formulario"
-        subtitulo="Elige para qué tipo de cliente es. Podrás cambiar todas las secciones y preguntas."
+        almacen={almacen}
         alCerrar={() => setEligiendo(false)}
-      >
-        <div className="flex flex-col gap-4">
-          {TIPOS.map(({ tipo, descripcion }) => (
-            <OpcionCrear
-              key={tipo}
-              titulo={ETIQUETAS_PERSONA[tipo]}
-              descripcion={descripcion}
-              disabled={creando}
-              alElegir={() => crear(tipo)}
-            />
-          ))}
-        </div>
-      </Dialogo>
+        alCrear={abrirCreado}
+        alGuardarTarde={actualizarLista}
+      />
     </div>
-  );
-}
-
-function OpcionCrear({
-  titulo,
-  descripcion,
-  disabled,
-  alElegir,
-}: {
-  titulo: string;
-  descripcion: string;
-  disabled: boolean;
-  alElegir: () => void;
-}) {
-  const id = useId();
-  return (
-    <button
-      type="button"
-      aria-labelledby={`${id}-t`}
-      aria-describedby={`${id}-d`}
-      disabled={disabled}
-      onClick={alElegir}
-      className={
-        "flex flex-col gap-1 rounded-[10px] border border-borde-medio p-5 text-left hover:border-borde " +
-        "hover:bg-fondo-vista disabled:cursor-not-allowed disabled:opacity-60 " +
-        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
-      }
-    >
-      <span id={`${id}-t`} className="text-lg font-semibold text-texto">
-        {titulo}
-      </span>
-      <span id={`${id}-d`} className="text-base text-texto-suave">
-        {descripcion}
-      </span>
-    </button>
   );
 }
 

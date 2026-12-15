@@ -366,3 +366,16 @@ describe("listas de varias respuestas", () => {
     expect((lista as PDFOptionList).getOptions()).toContain("Panamá");
   });
 });
+
+describe("generarPdf con secciones ocultas", () => {
+  it("no crea campos para las preguntas de una sección oculta", async () => {
+    const conOculta: Formulario = {
+      ...f,
+      secciones: f.secciones.map((s, i) => (i === 0 ? { ...s, oculta: true } : s)),
+    };
+    const doc = await PDFDocument.load(await generarPdf(conOculta));
+    const nombres = doc.getForm().getFields().map((c) => c.getName());
+    expect(nombres).not.toContain("nombre");
+    expect(nombres.length).toBeGreaterThan(0);
+  });
+});

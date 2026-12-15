@@ -17,7 +17,7 @@ mensajes que ve el usuario están en español simple.
 ## Secciones
 
 - Tienen título (no vacío) y una lista de preguntas (puede estar vacía).
-- Se pueden agregar, renombrar, eliminar, plegar y reordenar (arrastrando o
+- Se pueden agregar, renombrar, ocultar, eliminar, plegar y reordenar (arrastrando o
   con «Subir»/«Bajar»).
 
 ## Preguntas

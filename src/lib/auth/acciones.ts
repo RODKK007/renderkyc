@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { EstadoFormulario } from "./estado";
-import { traducirErrorAuth } from "./mensajes";
+import { errorDeCorreoAlRegistrar, traducirErrorAuth } from "./mensajes";
 import { RUTA_INICIO, RUTA_LOGIN, rutaSegura } from "./rutas";
 import { erroresPorCampo, esquemaLogin, esquemaRegistro } from "./validacion";
 
@@ -75,16 +75,23 @@ export async function registrarse(
     options: { emailRedirectTo: `${origen}/auth/confirm` },
   });
   if (error) {
-    return { mensaje: traducirErrorAuth(error), valores: { correo } };
+    // Los problemas del correo se muestran en su campo, que es el que hay que cambiar.
+    const delCorreo = errorDeCorreoAlRegistrar(error);
+    return delCorreo
+      ? { errores: { correo: delCorreo }, valores: { correo } }
+      : { mensaje: traducirErrorAuth(error), valores: { correo } };
   }
   // Si el correo ya tiene cuenta, Supabase no da error ni envía correo:
   // devuelve un usuario sin identidades.
   if (data?.user?.identities?.length === 0) {
     return {
-      mensaje: traducirErrorAuth({ code: "user_already_exists" }),
+      errores: { correo: errorDeCorreoAlRegistrar({ code: "user_already_exists" })! },
       valores: { correo },
     };
   }
+  // Si el proyecto de Supabase no pide confirmar el correo, la cuenta ya
+  // quedó con la sesión abierta y no se envía ningún correo: se entra directo.
+  if (data?.session) redirect(RUTA_INICIO);
 
   return { enviado: true, valores: { correo: resultado.data.correo } };
 }

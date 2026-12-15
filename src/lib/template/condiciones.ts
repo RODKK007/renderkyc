@@ -62,3 +62,25 @@ export function origenesPosibles(
   }
   return anteriores.filter(puedeSerOrigen);
 }
+
+/**
+ * El formulario tal como se entrega (vista previa, HTML y PDF): sin las
+ * secciones ocultas ni las preguntas que dependen de una pregunta que quedó
+ * fuera, porque nunca se podrían activar. Sin secciones ocultas devuelve el
+ * mismo objeto.
+ */
+export function formularioParaEntregar(f: Formulario): Formulario {
+  if (!f.secciones.some((s) => s.oculta)) return f;
+  const incluidas = new Set<string>();
+  const secciones = f.secciones
+    .filter((s) => !s.oculta)
+    .map((s) => ({
+      ...s,
+      preguntas: s.preguntas.filter((p) => {
+        if (p.condicion && !incluidas.has(p.condicion.preguntaId)) return false;
+        incluidas.add(p.id);
+        return true;
+      }),
+    }));
+  return { ...f, secciones };
+}

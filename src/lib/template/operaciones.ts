@@ -1,4 +1,9 @@
-import { preguntasEnOrden, puedeSerOrigen, valoresPosibles } from "./condiciones";
+import {
+  formularioParaEntregar,
+  preguntasEnOrden,
+  puedeSerOrigen,
+  valoresPosibles,
+} from "./condiciones";
 import type { Formulario, Pregunta, Seccion } from "./schema";
 
 /**
@@ -113,6 +118,38 @@ export function eliminarSeccion(f: Formulario, seccionId: string): Resultado {
     tocar(f, f.secciones.filter((s) => s.id !== seccionId)),
     "porque dependían de una pregunta de la sección que eliminaste",
   );
+}
+
+/**
+ * Oculta la sección (sin borrarla) o la vuelve a mostrar. Al ocultarla avisa
+ * qué preguntas de otras secciones tampoco saldrán, porque dependen de ella.
+ */
+export function ocultarSeccion(f: Formulario, seccionId: string, oculta: boolean): Resultado {
+  const seccion = f.secciones.find((s) => s.id === seccionId);
+  if (!seccion || Boolean(seccion.oculta) === oculta) return { formulario: f };
+  const nuevo = tocar(
+    f,
+    f.secciones.map((s) => {
+      if (s.id !== seccionId) return s;
+      if (oculta) return { ...s, oculta: true };
+      const visible = { ...s };
+      delete visible.oculta;
+      return visible;
+    }),
+  );
+  if (!oculta) return { formulario: nuevo };
+  const antes = new Set(preguntasEnOrden(formularioParaEntregar(f)).map((p) => p.id));
+  const despues = new Set(preguntasEnOrden(formularioParaEntregar(nuevo)).map((p) => p.id));
+  const arrastradas = f.secciones
+    .filter((s) => s.id !== seccionId)
+    .flatMap((s) => s.preguntas)
+    .filter((p) => antes.has(p.id) && !despues.has(p.id));
+  return arrastradas.length
+    ? {
+        formulario: nuevo,
+        aviso: `La sección quedó oculta. Tampoco saldrán estas preguntas de otras secciones, porque dependen de ella: ${listaDeTextos(arrastradas)}.`,
+      }
+    : { formulario: nuevo };
 }
 
 export function moverSeccion(f: Formulario, seccionId: string, direccion: Direccion): Resultado {

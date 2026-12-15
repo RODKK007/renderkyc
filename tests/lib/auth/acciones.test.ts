@@ -126,7 +126,49 @@ describe("registrarse", () => {
     });
     const estado = await registrarse({}, datos(validos));
     expect(estado.enviado).toBeFalsy();
-    expect(estado.mensaje).toBe("Ya existe una cuenta con ese correo. Inicia sesión.");
+    // El aviso va en el campo del correo, que es el que hay que cambiar.
+    expect(estado.errores?.correo).toBe(
+      "Ya existe una cuenta con este correo. Inicia sesión con él o usa otro correo.",
+    );
+    expect(estado.mensaje).toBeUndefined();
+    expect(estado.valores?.correo).toBe("ana.prueba@ejemplo.com");
+  });
+
+  it.each(["user_already_exists", "email_exists"])(
+    "si Supabase dice %s, el aviso va en el campo del correo",
+    async (code) => {
+      auth.signUp.mockResolvedValue({ data: {}, error: { code } });
+      const estado = await registrarse({}, datos(validos));
+      expect(estado.errores?.correo).toBe(
+        "Ya existe una cuenta con este correo. Inicia sesión con él o usa otro correo.",
+      );
+      expect(estado.mensaje).toBeUndefined();
+    },
+  );
+
+  it("explica en el campo del correo por qué no se acepta un correo que parece válido", async () => {
+    auth.signUp.mockResolvedValue({ data: {}, error: { code: "email_address_invalid" } });
+    const estado = await registrarse({}, datos(validos));
+    expect(estado.errores?.correo).toBe(
+      "No se puede crear una cuenta con este correo. Revisa que esté bien escrito y que " +
+        "sea un correo real: los correos de prueba (por ejemplo, de example.com) no se aceptan.",
+    );
+    expect(estado.mensaje).toBeUndefined();
+  });
+
+  it("si la cuenta queda lista sin confirmar el correo, entra directo en vez de pedir revisar el correo", async () => {
+    auth.signUp.mockResolvedValue({
+      data: { user: { id: "x", identities: [{ id: "i" }] }, session: { access_token: "t" } },
+      error: null,
+    });
+    await expect(registrarse({}, datos(validos))).rejects.toThrow("REDIRECT:/formularios");
+  });
+
+  it("guarda el correo sin espacios de más", async () => {
+    auth.signUp.mockResolvedValue({ error: null });
+    const estado = await registrarse({}, datos({ ...validos, correo: "  ana.prueba@ejemplo.com " }));
+    expect(auth.signUp.mock.calls[0][0].email).toBe("ana.prueba@ejemplo.com");
+    expect(estado.valores?.correo).toBe("ana.prueba@ejemplo.com");
   });
 
   it("si NEXT_PUBLIC_SITE_URL está definida, la usa e ignora los encabezados", async () => {

@@ -16,3 +16,21 @@ const GENERICO = "Algo salió mal. Inténtalo de nuevo en unos minutos.";
 export function traducirErrorAuth(error: { code?: string | null }): string {
   return (error.code && MENSAJES[error.code]) || GENERICO;
 }
+
+const ERRORES_CORREO_REGISTRO: Record<string, string> = {
+  user_already_exists:
+    "Ya existe una cuenta con este correo. Inicia sesión con él o usa otro correo.",
+  email_exists:
+    "Ya existe una cuenta con este correo. Inicia sesión con él o usa otro correo.",
+  email_address_invalid:
+    "No se puede crear una cuenta con este correo. Revisa que esté bien escrito y que " +
+    "sea un correo real: los correos de prueba (por ejemplo, de example.com) no se aceptan.",
+};
+
+/**
+ * Al crear una cuenta, mensaje para el campo del correo si el error de
+ * Supabase es del correo; undefined si es otro tipo de error.
+ */
+export function errorDeCorreoAlRegistrar(error: { code?: string | null }): string | undefined {
+  return (error.code && ERRORES_CORREO_REGISTRO[error.code]) || undefined;
+}

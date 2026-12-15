@@ -250,3 +250,16 @@ describe("campos de párrafo en el HTML", () => {
     expect(area.style.height).toBe("140px");
   });
 });
+
+describe("generarHtml con secciones ocultas", () => {
+  it("no incluye las secciones ocultas y numera solo las que se muestran", () => {
+    const conOculta: Formulario = {
+      ...f,
+      secciones: [{ ...f.secciones[0], oculta: true }, f.secciones[1]],
+    };
+    const doc = new JSDOM(generarHtml(conOculta)).window.document;
+    const titulos = [...doc.querySelectorAll("h2")].map((h) => h.textContent);
+    expect(titulos).toEqual(["1. PEP"]);
+    expect(doc.getElementById("campo-nombre")).toBeNull();
+  });
+});

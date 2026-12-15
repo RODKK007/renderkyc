@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ListaFormularios } from "@/components/formularios/ListaFormularios";
 import { crearAlmacenNavegador } from "@/lib/almacen/formularios";
+import { exportarPlantilla, MAX_BYTES_PLANTILLA } from "@/lib/export/json";
 import { crearFormularioJuridica } from "@/lib/template/default-kyc";
 
 const push = vi.fn();
@@ -98,5 +99,61 @@ describe("ListaFormularios: dónde se guardan", () => {
     render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
     expect(await screen.findByText(/se guardan en tu cuenta/)).toBeInTheDocument();
     expect(screen.queryByText(/solo en este navegador/)).toBeNull();
+  });
+});
+
+describe("ListaFormularios: cargar plantilla", () => {
+  const archivo = (contenido: string, nombre = "kyc.plantilla.json") =>
+    new File([contenido], nombre, { type: "application/json" });
+
+  it("carga una copia de la plantilla, la guarda y la abre en el editor", async () => {
+    const almacen = crearAlmacenNavegador();
+    const original = { ...crearFormularioJuridica(), titulo: "KYC jurídica - dic 2026" };
+    render(<ListaFormularios almacen={almacen} />);
+    const boton = await screen.findByRole("button", { name: "Cargar plantilla" });
+    const entrada = screen.getByLabelText("Elegir el archivo de la plantilla");
+    expect(entrada).toHaveAttribute("accept", ".json,application/json");
+    await userEvent.click(boton);
+    await userEvent.upload(entrada, archivo(exportarPlantilla(original)));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [cargado] = await almacen.listar();
+    expect(cargado.titulo).toBe("KYC jurídica - dic 2026");
+    expect(cargado.id).not.toBe(original.id);
+    expect(push).toHaveBeenCalledWith(`/formularios/${cargado.id}`);
+  });
+
+  it("si el archivo no sirve, lo dice con claridad y no guarda nada", async () => {
+    const almacen = crearAlmacenNavegador();
+    render(<ListaFormularios almacen={almacen} />);
+    await screen.findByRole("button", { name: "Cargar plantilla" });
+    await userEvent.upload(
+      screen.getByLabelText("Elegir el archivo de la plantilla"),
+      archivo("hola", "notas.json"),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo cargar «notas.json»: El archivo no es una plantilla de RenderKYC.",
+    );
+    expect(await almacen.listar()).toEqual([]);
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListaFormularios: archivos grandes y lista vacía", () => {
+  it("no lee un archivo demasiado grande", async () => {
+    const grande = new File(["x"], "enorme.json", { type: "application/json" });
+    Object.defineProperty(grande, "size", { value: MAX_BYTES_PLANTILLA + 1 });
+    const leer = vi.spyOn(grande, "text");
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    await screen.findByRole("button", { name: "Cargar plantilla" });
+    await userEvent.upload(screen.getByLabelText("Elegir el archivo de la plantilla"), grande);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo cargar «enorme.json»: El archivo es demasiado grande para ser una plantilla.",
+    );
+    expect(leer).not.toHaveBeenCalled();
+  });
+
+  it("la lista vacía menciona también «Cargar plantilla»", async () => {
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    expect(await screen.findByText(/«Cargar plantilla»/)).toBeInTheDocument();
   });
 });

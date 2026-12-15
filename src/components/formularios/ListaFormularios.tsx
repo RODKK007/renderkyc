@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import {
   Button,
   Dialogo,
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { almacenApp } from "@/lib/almacen/app";
 import type { AlmacenFormularios } from "@/lib/almacen/formularios";
+import { importarPlantilla, MAX_BYTES_PLANTILLA } from "@/lib/export/json";
 import { crearFormulario } from "@/lib/template/default-kyc";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, TipoPersona } from "@/lib/template/schema";
@@ -49,6 +50,7 @@ export function ListaFormularios({
   const [eligiendo, setEligiendo] = useState(false);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string>();
+  const refArchivo = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let vigente = true;
@@ -72,6 +74,30 @@ export function ListaFormularios({
       setEligiendo(false);
       setError("No se pudo crear el formulario. Inténtalo de nuevo.");
       setCreando(false);
+    }
+  }
+
+  /** Carga una copia de una plantilla descargada antes y la abre. */
+  async function cargarPlantilla(evento: ChangeEvent<HTMLInputElement>) {
+    const archivo = evento.target.files?.[0];
+    // Se limpia para poder elegir el mismo archivo otra vez.
+    evento.target.value = "";
+    if (!archivo) return;
+    setError(undefined);
+    // Se mira el tamaño antes de leerlo: un archivo enorme no es una plantilla.
+    const resultado =
+      archivo.size > MAX_BYTES_PLANTILLA
+        ? ({ ok: false, error: "El archivo es demasiado grande para ser una plantilla." } as const)
+        : importarPlantilla(await archivo.text());
+    if (!resultado.ok) {
+      setError(`No se pudo cargar «${archivo.name}»: ${resultado.error}`);
+      return;
+    }
+    try {
+      await almacen.guardar(resultado.formulario);
+      router.push(`/formularios/${resultado.formulario.id}`);
+    } catch {
+      setError("No se pudo guardar la plantilla cargada. Inténtalo de nuevo.");
     }
   }
 
@@ -106,10 +132,25 @@ export function ListaFormularios({
             cualquier equipo.
           </p>
         </div>
-        <Button onClick={() => setEligiendo(true)}>
-          <IconoMas />
-          Crear nuevo formulario
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variante="secundario" onClick={() => refArchivo.current?.click()}>
+            Cargar plantilla
+          </Button>
+          {/* El botón de arriba abre este selector de archivos. */}
+          <input
+            ref={refArchivo}
+            type="file"
+            accept=".json,application/json"
+            aria-label="Elegir el archivo de la plantilla"
+            tabIndex={-1}
+            className="sr-only"
+            onChange={cargarPlantilla}
+          />
+          <Button onClick={() => setEligiendo(true)}>
+            <IconoMas />
+            Crear nuevo formulario
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -126,7 +167,8 @@ export function ListaFormularios({
             Todavía no tienes formularios
           </h2>
           <p className="mt-1 text-base text-texto-suave">
-            Usa «Crear nuevo formulario» para empezar desde una plantilla base.
+            Usa «Crear nuevo formulario» para empezar desde una plantilla base,
+            o «Cargar plantilla» si tienes una copia guardada.
           </p>
         </section>
       ) : (

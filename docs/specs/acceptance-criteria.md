@@ -84,8 +84,11 @@ del diff (ver «Definición de tarea terminada» en el `CLAUDE.md`).
 - [x] Paleta blanco/negro/gris, sin color de acento, según
       `docs/design-reference/`. (N)
 
-## Pendiente
+## 6. Plantilla como archivo (PR #19)
 
-- [ ] Exportar e importar la plantilla completa como archivo para
-      compartirla o versionarla a mano (está en el alcance; no está
-      construido).
+- [x] «Copia de la plantilla» descarga el formulario completo como archivo.
+      (P, N)
+- [x] «Cargar plantilla» lo abre como un formulario nuevo de la cuenta (id y
+      fechas nuevas, sin reemplazar el original). (P, N)
+- [x] Un archivo ajeno, con errores, demasiado grande o de una versión más
+      nueva se rechaza con un mensaje claro y no guarda nada. (P, N)

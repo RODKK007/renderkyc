@@ -15,7 +15,7 @@ El diagrama general está en el [README](../../README.md#arquitectura).
 | Listas precargadas | `src/lib/listas-precargadas/` | País, tipo de identificación y origen de fondos (fuente única) |
 | Editor | `src/components/editor/` | Secciones plegables, ventana de pregunta, arrastrar y soltar, paneles ajustables |
 | Vista previa | `src/components/preview/` | Muestra el formulario como lo verá el cliente |
-| Exportación | `src/lib/export/`, `src/components/exportar/` | HTML independiente y PDF rellenable (pdf-lib), generados en el navegador |
+| Exportación | `src/lib/export/`, `src/components/exportar/` | HTML independiente, PDF rellenable (pdf-lib) y copia de la plantilla como archivo, generados en el navegador |
 | Almacén | `src/lib/almacen/` | Interfaz `AlmacenFormularios`; implementación en Supabase y subida única desde el navegador |
 | Base de datos | `supabase/migrations/` | Tabla `formularios` con seguridad por filas (RLS) |
 

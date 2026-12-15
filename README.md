@@ -145,6 +145,11 @@ carpeta: ambos usan `.next` y el servidor se rompe.
    cualquier lector de PDF, sin imprimirlo. Las preguntas condicionales
    aparecen todas, con una nota que dice cuándo responderlas, porque la
    mayoría de los lectores de PDF no las pueden ocultar.
+9. **Copia de la plantilla**: descarga un archivo (`.plantilla.json`) con el
+   formulario completo, para compartirlo o guardar una versión (por ejemplo
+   «KYC persona natural - dic 2026»). En **Mis formularios**, **Cargar
+   plantilla** lo abre como un formulario nuevo (la copia no reemplaza al
+   original).
 
 ## Alcance
 
@@ -157,12 +162,11 @@ carpeta: ambos usan `.next` y el servidor se rompe.
   marcan con casillas cuadradas (las de una sola respuesta usan círculos).
   Preguntas condicionales (una lista de varias respuestas no puede
   condicionar otras preguntas).
-- Exportación a HTML y a PDF rellenable.
+- Exportación a HTML y a PDF rellenable; descargar y cargar la plantilla
+  como archivo para compartirla o guardar una versión.
 
 ## Limitaciones conocidas
 
-- Exportar e importar la plantilla como archivo (para compartirla o
-  versionarla a mano) está en el alcance, pero todavía no está construido.
 
 - En el PDF, una lista obligatoria de varias respuestas lleva el asterisco,
   pero el lector de PDF no exige marcar al menos una casilla.

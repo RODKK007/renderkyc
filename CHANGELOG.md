@@ -6,8 +6,10 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
 ## Sin publicar
 
+- Descargar la plantilla como archivo y cargarla en «Mis formularios» como
+  copia nueva (PR #19).
 - Documentación de la entrega: diagrama de arquitectura en el README,
-  `docs/specs/` y este historial (issue #16).
+  `docs/specs/` y este historial (PR #17).
 
 ## v0.7-supabase — 14 dic 2026 (PR #15)
 

@@ -6,9 +6,11 @@ import {
   Dialogo,
   IconoArchivo,
   IconoArchivoMarcado,
+  IconoDescarga,
 } from "@/components/ui";
 import { descargarArchivo } from "@/lib/export/descarga";
 import { generarHtml, nombreArchivo } from "@/lib/export/html";
+import { exportarPlantilla } from "@/lib/export/json";
 import type { Formulario } from "@/lib/template/schema";
 
 /** Ventana "Descargar formulario" (ver docs/design-reference/5-exportacion.png). */
@@ -85,6 +87,26 @@ export function DialogoDescarga({
               onClick={descargarPdf}
             >
               {preparandoPdf ? "Preparando…" : "Descargar"}
+            </Button>
+          }
+        />
+        <OpcionDescarga
+          icono={<IconoDescarga className="size-6" />}
+          titulo="Copia de la plantilla"
+          descripcion="Para compartirla con un compañero o guardar esta versión. Se vuelve a abrir desde «Mis formularios» con «Cargar plantilla»."
+          boton={
+            <Button
+              variante="secundario"
+              aria-label="Descargar copia de la plantilla"
+              onClick={() =>
+                descargarArchivo(
+                  nombreArchivo(formulario.titulo, "plantilla.json"),
+                  exportarPlantilla(formulario),
+                  "application/json",
+                )
+              }
+            >
+              Descargar
             </Button>
           }
         />

@@ -80,3 +80,20 @@ describe("DialogoDescarga", () => {
     },
   );
 });
+
+describe("DialogoDescarga: copia de la plantilla", () => {
+  it("descarga la plantilla completa para compartirla o guardar una versión", async () => {
+    const f = crearFormularioJuridica();
+    render(<DialogoDescarga abierto formulario={f} alCerrar={() => {}} />);
+    const dialogo = screen.getByRole("dialog", { name: "Descargar formulario" });
+    expect(within(dialogo).getByRole("heading", { name: "Copia de la plantilla" })).toBeInTheDocument();
+    await userEvent.click(
+      within(dialogo).getByRole("button", { name: "Descargar copia de la plantilla" }),
+    );
+    expect(descargarArchivo).toHaveBeenCalledWith(
+      "kyc-persona-juridica.plantilla.json",
+      expect.stringContaining(`"tipo": "renderkyc-plantilla"`),
+      "application/json",
+    );
+  });
+});

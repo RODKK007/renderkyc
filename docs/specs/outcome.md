@@ -52,5 +52,3 @@ arman a mano en Word:
 - Grupos de campos repetibles (accionistas, beneficiarios finales,
   representantes legales), carga de archivos y firma dibujada a mano:
   documentados en el modelo de datos como extensión futura.
-- Exportar e importar la plantilla como archivo: está en el alcance, pero
-  todavía no está construido (ver «Limitaciones conocidas» en el README).

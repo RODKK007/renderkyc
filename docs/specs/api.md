@@ -67,6 +67,10 @@ almacenApp(): AlmacenFormularios
 // src/lib/export/html.ts y pdf.ts — generados en el navegador
 generarHtml(f: Formulario): string
 generarPdf(f: Formulario): Promise<Uint8Array>
+
+// src/lib/export/json.ts — plantilla como archivo
+exportarPlantilla(f: Formulario): string // { tipo: "renderkyc-plantilla", version: 1, exportadoEn, formulario }
+importarPlantilla(texto: string): { ok: true; formulario: Formulario } | { ok: false; error: string }
 nombreArchivo(titulo: string, extension: string): string // "kyc-persona-natural.pdf"
 ```
 

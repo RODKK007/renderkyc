@@ -72,6 +72,16 @@ mensajes que ve el usuario están en español simple.
 - Los cuadros de párrafo no se salen de su tarjeta y crecen con el texto,
   también al imprimir.
 
+## Plantilla como archivo
+
+- La copia guarda el formulario completo con la marca
+  `renderkyc-plantilla` y su versión (hoy, 1).
+- Al cargarla se valida con las mismas reglas del formulario. Se rechaza si
+  no es una plantilla de RenderKYC, si es de una versión más nueva, si tiene
+  errores (se dice cuál) o si pesa más de 2 MB.
+- Se carga como un formulario **nuevo** (id y fechas nuevas); se conservan
+  los ids de secciones y preguntas, que usan las condiciones.
+
 ## Guardado y acceso
 
 - Los cambios se guardan solos; si falla, el editor lo dice.

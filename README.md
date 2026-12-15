@@ -162,12 +162,11 @@ carpeta: ambos usan `.next` y el servidor se rompe.
   marcan con casillas cuadradas (las de una sola respuesta usan círculos).
   Preguntas condicionales (una lista de varias respuestas no puede
   condicionar otras preguntas).
-- Exportación a HTML y a PDF rellenable.
+- Exportación a HTML y a PDF rellenable; descargar y cargar la plantilla
+  como archivo para compartirla o guardar una versión.
 
 ## Limitaciones conocidas
 
-- Exportar e importar la plantilla como archivo (para compartirla o
-  versionarla a mano) está en el alcance, pero todavía no está construido.
 
 - En el PDF, una lista obligatoria de varias respuestas lleva el asterisco,
   pero el lector de PDF no exige marcar al menos una casilla.

@@ -95,3 +95,26 @@ export const IconoArchivoMarcado = (p: P) => (
     <path d="M9 15l2 2 4-4" />
   </Icono>
 );
+
+export const IconoOjoTachado = (p: P) => (
+  <Icono {...p}>
+    <path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9" />
+    <path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <path d="M3 3l18 18" />
+  </Icono>
+);
+
+export const IconoDeshacer = (p: P) => (
+  <Icono {...p}>
+    <path d="M9 14L4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </Icono>
+);
+
+export const IconoRehacer = (p: P) => (
+  <Icono {...p}>
+    <path d="M15 14l5-5-5-5" />
+    <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+  </Icono>
+);

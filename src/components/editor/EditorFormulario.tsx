@@ -26,9 +26,11 @@ import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import {
   Button,
   Dialogo,
+  IconoDeshacer,
   IconoDescarga,
   IconoLapiz,
   IconoMas,
+  IconoRehacer,
   Insignia,
 } from "@/components/ui";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
@@ -159,8 +161,45 @@ export function EditorFormulario({
     };
   }, [guardar]);
 
-  const cambiar = (cambio: (f: Formulario) => Formulario | op.Resultado) =>
-    dispatch({ tipo: "cambiar", cambio });
+  const cambiar = (
+    cambio: (f: Formulario) => Formulario | op.Resultado,
+    descripcion?: string,
+  ) => dispatch({ tipo: "cambiar", cambio, descripcion });
+
+  const deshacer = useCallback(() => dispatch({ tipo: "deshacer" }), []);
+  const rehacer = useCallback(() => dispatch({ tipo: "rehacer" }), []);
+
+  // Atajos de teclado: Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehace (Cmd en
+  // Mac). No se usan mientras se escribe en un campo (ahí deshacen el texto)
+  // ni con una ventana abierta.
+  const hayVentana = Boolean(edicion) || descargando || renombrando !== null;
+  useEffect(() => {
+    if (hayVentana) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const objetivo = e.target as HTMLElement | null;
+      if (objetivo?.closest("input, textarea, select, [contenteditable='true']")) return;
+      const tecla = e.key.toLowerCase();
+      const accion =
+        tecla === "z" && !e.shiftKey
+          ? deshacer
+          : tecla === "y" || (tecla === "z" && e.shiftKey)
+            ? rehacer
+            : null;
+      if (!accion) return;
+      e.preventDefault();
+      accion();
+      // Si el elemento con el foco desaparece con el cambio, el foco va a
+      // los botones Deshacer/Rehacer en vez de perderse.
+      focoPendiente.current = [
+        document.activeElement?.id ?? "",
+        "btn-deshacer",
+        "btn-rehacer",
+      ];
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [hayVentana, deshacer, rehacer]);
 
   const enfocar = (...ids: string[]) => {
     focoPendiente.current = ids;
@@ -186,18 +225,29 @@ export function EditorFormulario({
       enfocar(...flechas(direccion, seccionId), idBoton("plegar", seccionId));
     },
     eliminarSeccion: (seccion) => {
+      // Solo se pregunta si se pierden preguntas; una sección vacía se borra
+      // directo. En los dos casos se puede deshacer.
       const n = seccion.preguntas.length;
-      const detalle =
-        n === 1 ? " y su pregunta" : n > 1 ? ` y sus ${n} preguntas` : "";
       if (
+        n > 0 &&
         !window.confirm(
-          `¿Eliminar la sección «${seccion.titulo}»${detalle}? No se puede deshacer.`,
+          `¿Eliminar la sección «${seccion.titulo}» ${
+            n === 1 ? "y su pregunta" : `y sus ${n} preguntas`
+          }? Si te equivocas, puedes usar «Deshacer».`,
         )
       ) {
         return;
       }
-      cambiar((f) => op.eliminarSeccion(f, seccion.id));
+      cambiar(
+        (f) => op.eliminarSeccion(f, seccion.id),
+        `Se eliminó la sección «${seccion.titulo}».`,
+      );
       enfocar("btn-agregar-seccion");
+    },
+    ocultarSeccion: (seccion) => {
+      // Si otras preguntas dependen de esta sección, el aviso lo explica.
+      cambiar((f) => op.ocultarSeccion(f, seccion.id, !seccion.oculta));
+      enfocar(idBoton("ocultar", seccion.id));
     },
     abrirNueva: (seccionId) => {
       setRenombrando(null);
@@ -215,18 +265,16 @@ export function EditorFormulario({
       );
     },
     eliminarPregunta: (pregunta) => {
-      if (
-        !window.confirm(
-          `¿Eliminar la pregunta «${pregunta.texto}»? No se puede deshacer.`,
-        )
-      )
-        return;
+      // Sin confirmación: se puede deshacer al momento.
       if (edicion?.tipo === "editar" && edicion.preguntaId === pregunta.id)
         setEdicion(null);
       const seccion = estado.formulario?.secciones.find((s) =>
         s.preguntas.some((p) => p.id === pregunta.id),
       );
-      cambiar((f) => op.eliminarPregunta(f, pregunta.id));
+      cambiar(
+        (f) => op.eliminarPregunta(f, pregunta.id),
+        `Se eliminó la pregunta «${pregunta.texto}».`,
+      );
       // El botón eliminado desaparece: el foco pasa a «Agregar pregunta» de la sección.
       if (seccion) enfocar(idBoton("agregar", seccion.id));
     },
@@ -307,6 +355,12 @@ export function EditorFormulario({
         ? "Cambios guardados"
         : "Guardado automáticamente";
 
+  const idsOcultas = new Set(
+    formulario.secciones
+      .filter((s) => s.oculta)
+      .flatMap((s) => s.preguntas.map((p) => p.id)),
+  );
+
   // Datos de la ventana de la pregunta (nueva o en edición).
   const seccionEdicion =
     edicion &&
@@ -359,10 +413,41 @@ export function EditorFormulario({
           >
             {textoEstado}
           </p>
-          <Button className="ml-auto" onClick={() => setDescargando(true)}>
-            <IconoDescarga />
-            Descargar
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button
+              id="btn-deshacer"
+              variante="secundario"
+              disabled={estado.pasado.length === 0}
+              onClick={() => {
+                deshacer();
+                // Si ya no queda nada que deshacer, el botón se apaga: el foco pasa a Rehacer.
+                enfocar("btn-deshacer", "btn-rehacer");
+              }}
+              title="Deshacer el último cambio (Ctrl+Z)"
+              aria-keyshortcuts="Control+Z Meta+Z"
+            >
+              <IconoDeshacer />
+              Deshacer
+            </Button>
+            <Button
+              id="btn-rehacer"
+              variante="secundario"
+              disabled={estado.futuro.length === 0}
+              onClick={() => {
+                rehacer();
+                enfocar("btn-rehacer", "btn-deshacer");
+              }}
+              title="Rehacer lo que deshiciste (Ctrl+Y)"
+              aria-keyshortcuts="Control+Y Meta+Shift+Z"
+            >
+              <IconoRehacer />
+              Rehacer
+            </Button>
+            <Button onClick={() => setDescargando(true)}>
+              <IconoDescarga />
+              Descargar
+            </Button>
+          </div>
         </div>
         {renombrando === RENOMBRAR_FORMULARIO && (
           <div className="px-6 pb-4">
@@ -382,6 +467,28 @@ export function EditorFormulario({
             />
           </div>
         )}
+        {/* Siempre en la página (vacía si no hay nada que decir), para que los
+            lectores de pantalla anuncien el texto cuando aparece. */}
+        <div role="status">
+          {estado.ultimoCambio && !estado.aviso && (
+            <div className="px-6 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-borde-medio bg-fondo-vista px-4 py-2">
+                <p className="text-base text-texto">{estado.ultimoCambio}</p>
+                <Button
+                  variante="secundario"
+                  aria-label="Deshacer la eliminación"
+                  onClick={() => {
+                    deshacer();
+                    enfocar("btn-deshacer", "btn-rehacer");
+                  }}
+                >
+                  <IconoDeshacer />
+                  Deshacer
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
         {estado.aviso && (
           <div className="px-6 pb-4">
             <div
@@ -395,15 +502,30 @@ export function EditorFormulario({
               }
             >
               <p className="text-base font-medium text-texto">{estado.aviso}</p>
-              <Button
-                variante="secundario"
-                onClick={() => {
-                  dispatch({ tipo: "cerrar_aviso" });
-                  enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
-                }}
-              >
-                Entendido
-              </Button>
+              <div className="flex flex-wrap gap-3">
+                {estado.ultimoCambio && (
+                  <Button
+                    variante="secundario"
+                    aria-label="Deshacer la eliminación"
+                    onClick={() => {
+                      deshacer();
+                      enfocar("btn-deshacer", "btn-rehacer");
+                    }}
+                  >
+                    <IconoDeshacer />
+                    Deshacer
+                  </Button>
+                )}
+                <Button
+                  variante="secundario"
+                  onClick={() => {
+                    dispatch({ tipo: "cerrar_aviso" });
+                    enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
+                  }}
+                >
+                  Entendido
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -501,6 +623,12 @@ export function EditorFormulario({
               preguntaEdicion
                 ? { preguntaId: preguntaEdicion.id }
                 : { seccionId: seccionEdicion.id },
+            ).filter(
+              // Una pregunta de una sección oculta no se puede responder: no
+              // se ofrece como origen (salvo si ya era el de esta pregunta).
+              (p) =>
+                !idsOcultas.has(p.id) ||
+                p.id === preguntaEdicion?.condicion?.preguntaId,
             )}
             alGuardar={(p) =>
               guardarPregunta(seccionEdicion.id, p, !preguntaEdicion)

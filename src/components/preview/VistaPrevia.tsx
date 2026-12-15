@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { ajustarAlto } from "@/lib/ajustar-alto";
 import { OPCION_OTRA, opcionesDePregunta } from "@/lib/listas-precargadas";
-import { preguntasEnOrden, preguntasVisibles } from "@/lib/template/condiciones";
+import {
+  formularioParaEntregar,
+  preguntasEnOrden,
+  preguntasVisibles,
+} from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, Pregunta } from "@/lib/template/schema";
 
@@ -17,7 +21,9 @@ const claseCampo =
  * Vista previa del formulario tal como se entregará. Es interactiva solo
  * para probar las preguntas condicionales: las respuestas no se guardan.
  */
-export function VistaPrevia({ formulario }: { formulario: Formulario }) {
+export function VistaPrevia({ formulario: completo }: { formulario: Formulario }) {
+  // Las secciones ocultas no se entregan: tampoco salen en la vista previa.
+  const formulario = formularioParaEntregar(completo);
   const [respuestas, setRespuestas] = useState<Respuestas>({});
   const visibles = preguntasVisibles(formulario, respuestas);
   const textos = new Map(preguntasEnOrden(formulario).map((p) => [p.id, p.texto]));

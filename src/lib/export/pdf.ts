@@ -10,6 +10,7 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import { OPCION_OTRA, opcionesDePregunta } from "@/lib/listas-precargadas";
+import { formularioParaEntregar } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, Pregunta } from "@/lib/template/schema";
 
@@ -150,8 +151,9 @@ function describir(campo: PDFField, texto: string) {
 const nombreCampo = (id: string) => id.replace(/\./g, "_");
 
 export async function generarPdf(
-  f: Formulario,
+  formulario: Formulario,
 ): Promise<Uint8Array<ArrayBuffer>> {
+  const f = formularioParaEntregar(formulario);
   const doc = await PDFDocument.create();
   doc.setTitle(f.titulo, { showInWindowTitleBar: true });
   doc.setLanguage("es-PA");

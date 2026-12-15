@@ -1,4 +1,5 @@
 import { OPCION_OTRA, opcionesDePregunta } from "@/lib/listas-precargadas";
+import { formularioParaEntregar } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import type { Formulario, Pregunta } from "@/lib/template/schema";
 
@@ -262,7 +263,8 @@ button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 20px; b
 }
 `;
 
-export function generarHtml(f: Formulario): string {
+export function generarHtml(formulario: Formulario): string {
+  const f = formularioParaEntregar(formulario);
   const textos = new Map(
     f.secciones.flatMap((s) => s.preguntas).map((p) => [p.id, p.texto]),
   );

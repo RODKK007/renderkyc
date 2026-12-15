@@ -113,6 +113,9 @@ export const esquemaPregunta = z
 export const esquemaSeccion = z.object({
   id: z.string().min(1),
   titulo: textoObligatorio("Escribe el título de la sección."),
+  // Oculta: se conserva en el editor, pero no sale en la vista previa ni en
+  // lo que se descarga (HTML y PDF).
+  oculta: z.boolean().optional(),
   preguntas: z.array(esquemaPregunta),
 });
 

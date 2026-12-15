@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formularioParaEntregar,
   origenesPosibles,
   preguntasVisibles,
   valoresPosibles,
@@ -94,5 +95,39 @@ describe("listas de varias respuestas", () => {
       secciones: [{ id: "s", titulo: "S", preguntas: [multiple, pep, { ...cargo, condicion: undefined }] }],
     };
     expect(origenesPosibles(f, { preguntaId: "cargo" }).map((p) => p.id)).toEqual(["pep"]);
+  });
+});
+
+describe("formulario para entregar (sin secciones ocultas)", () => {
+  const f: Formulario = {
+    id: "f1",
+    titulo: "KYC",
+    tipoPersona: "natural",
+    creadoEn: "2026-12-14T10:00:00.000Z",
+    actualizadoEn: "2026-12-14T10:00:00.000Z",
+    secciones: [
+      { id: "s1", titulo: "Datos", preguntas: [{ id: "n", texto: "Nombre", tipo: "texto_corto", obligatoria: true }] },
+      { id: "s2", titulo: "PEP", oculta: true, preguntas: [{ id: "pep", texto: "¿Es PEP?", tipo: "si_no", obligatoria: true }] },
+      {
+        id: "s3",
+        titulo: "Detalle",
+        preguntas: [
+          { id: "cargo", texto: "Cargo", tipo: "si_no", obligatoria: true, condicion: { preguntaId: "pep", valorEsperado: "Sí" } },
+          { id: "inst", texto: "Institución", tipo: "texto_corto", obligatoria: true, condicion: { preguntaId: "cargo", valorEsperado: "Sí" } },
+          { id: "tel", texto: "Teléfono", tipo: "texto_corto", obligatoria: true },
+        ],
+      },
+    ],
+  };
+
+  it("quita las secciones ocultas y las preguntas que dependen de ellas", () => {
+    const entregar = formularioParaEntregar(f);
+    expect(entregar.secciones.map((s) => s.titulo)).toEqual(["Datos", "Detalle"]);
+    expect(entregar.secciones[1].preguntas.map((p) => p.id)).toEqual(["tel"]);
+  });
+
+  it("sin secciones ocultas devuelve el mismo formulario", () => {
+    const sinOcultas = { ...f, secciones: f.secciones.map((s) => ({ ...s, oculta: undefined })) };
+    expect(formularioParaEntregar(sinOcultas)).toBe(sinOcultas);
   });
 });

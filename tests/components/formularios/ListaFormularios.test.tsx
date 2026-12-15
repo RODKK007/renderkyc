@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ListaFormularios } from "@/components/formularios/ListaFormularios";
@@ -20,18 +20,6 @@ describe("ListaFormularios", () => {
   it("muestra un mensaje cuando no hay formularios", async () => {
     render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
     expect(await screen.findByText("Todavía no tienes formularios")).toBeInTheDocument();
-  });
-
-  it("crea un formulario de persona natural, lo guarda y lo abre", async () => {
-    const almacen = crearAlmacenNavegador();
-    render(<ListaFormularios almacen={almacen} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Crear nuevo formulario" }));
-    const dialogo = screen.getByRole("dialog", { name: "Crear nuevo formulario" });
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Persona natural" }));
-    await waitFor(() => expect(push).toHaveBeenCalled());
-    const [guardado] = await almacen.listar();
-    expect(guardado.tipoPersona).toBe("natural");
-    expect(push).toHaveBeenCalledWith(`/formularios/${guardado.id}`);
   });
 
   it("lista los formularios guardados con enlace para editar", async () => {
@@ -155,5 +143,158 @@ describe("ListaFormularios: archivos grandes y lista vacía", () => {
   it("la lista vacía menciona también «Cargar plantilla»", async () => {
     render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
     expect(await screen.findByText(/«Cargar plantilla»/)).toBeInTheDocument();
+  });
+});
+
+describe("ListaFormularios: crear un formulario", () => {
+  async function abrirCrear() {
+    await userEvent.click(await screen.findByRole("button", { name: "Crear nuevo formulario" }));
+    return screen.getByRole("dialog", { name: "Crear nuevo formulario" });
+  }
+
+  it("primero pregunta si se parte de una plantilla o de un formulario en blanco", async () => {
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    const dialogo = await abrirCrear();
+    expect(within(dialogo).getByText("¿Cómo quieres empezar?")).toBeInTheDocument();
+    for (const nombre of [
+      "Plantilla de persona natural",
+      "Plantilla de persona jurídica",
+      "Formulario en blanco",
+    ]) {
+      expect(within(dialogo).getByRole("button", { name: nombre })).toBeEnabled();
+    }
+  });
+
+  it("justo después de elegir pide el nombre, con uno sugerido", async () => {
+    const almacen = crearAlmacenNavegador();
+    render(<ListaFormularios almacen={almacen} />);
+    const dialogo = await abrirCrear();
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Plantilla de persona natural" }));
+    const nombre = within(dialogo).getByLabelText("Nombre del formulario");
+    expect(nombre).toHaveValue("KYC persona natural");
+    expect(nombre).toHaveFocus();
+    expect(await almacen.listar()).toEqual([]);
+
+    await userEvent.clear(nombre);
+    await userEvent.type(nombre, "Clientes nuevos 2027");
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [guardado] = await almacen.listar();
+    expect(guardado).toMatchObject({ titulo: "Clientes nuevos 2027", tipoPersona: "natural" });
+    expect(guardado.secciones).toHaveLength(6);
+    expect(push).toHaveBeenCalledWith(`/formularios/${guardado.id}`);
+  });
+
+  it("el formulario en blanco pide el tipo de cliente y se crea sin secciones", async () => {
+    const almacen = crearAlmacenNavegador();
+    render(<ListaFormularios almacen={almacen} />);
+    const dialogo = await abrirCrear();
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Formulario en blanco" }));
+    await userEvent.type(within(dialogo).getByLabelText("Nombre del formulario"), "Fideicomisos");
+    await userEvent.click(within(dialogo).getByRole("radio", { name: "Persona jurídica" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [guardado] = await almacen.listar();
+    expect(guardado).toMatchObject({ titulo: "Fideicomisos", tipoPersona: "juridica", secciones: [] });
+  });
+
+  it("no crea nada si el nombre está vacío, y se puede volver a elegir", async () => {
+    const almacen = crearAlmacenNavegador();
+    render(<ListaFormularios almacen={almacen} />);
+    const dialogo = await abrirCrear();
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Formulario en blanco" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+    expect(within(dialogo).getByLabelText("Nombre del formulario")).toHaveAccessibleDescription(
+      "Escribe el nombre del formulario.",
+    );
+    expect(await almacen.listar()).toEqual([]);
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Volver" }));
+    expect(within(dialogo).getByText("¿Cómo quieres empezar?")).toBeInTheDocument();
+  });
+
+  it("después de crear uno se puede crear otro sin recargar la página", async () => {
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    let dialogo = await abrirCrear();
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Plantilla de persona jurídica" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+    // La página puede quedar guardada al volver atrás: debe seguir usable.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dialogo = await abrirCrear();
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Plantilla de persona natural" }));
+    const crear = within(dialogo).getByRole("button", { name: "Crear formulario" });
+    expect(crear).toBeEnabled();
+    await userEvent.click(crear);
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(2));
+  });
+
+  it("si no se puede guardar, lo dice dentro de la ventana y deja reintentar", async () => {
+    const almacen = crearAlmacenNavegador();
+    const guardar = almacen.guardar;
+    almacen.guardar = vi.fn().mockRejectedValueOnce(new Error("sin red")).mockImplementation(guardar);
+    render(<ListaFormularios almacen={almacen} />);
+    const dialogo = await abrirCrear();
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Plantilla de persona natural" }));
+    await userEvent.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+    expect(await within(dialogo).findByRole("alert")).toHaveTextContent(
+      "No se pudo crear el formulario. Revisa tu conexión a internet e inténtalo de nuevo.",
+    );
+    const crear = within(dialogo).getByRole("button", { name: "Crear formulario" });
+    expect(crear).toBeEnabled();
+    await userEvent.click(crear);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+  });
+
+  it("si guardar se queda esperando, avisa con claridad en vez de quedarse bloqueado", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const almacen = crearAlmacenNavegador();
+      almacen.guardar = vi.fn(() => new Promise<void>(() => {}));
+      render(<ListaFormularios almacen={almacen} />);
+      await usuario.click(await screen.findByRole("button", { name: "Crear nuevo formulario" }));
+      const dialogo = screen.getByRole("dialog", { name: "Crear nuevo formulario" });
+      await usuario.click(within(dialogo).getByRole("button", { name: "Plantilla de persona natural" }));
+      await usuario.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+      expect(within(dialogo).getByRole("button", { name: "Creando…" })).toBeDisabled();
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(within(dialogo).getByRole("alert")).toHaveTextContent(
+        "Crear el formulario está tardando más de lo normal.",
+      );
+      expect(within(dialogo).getByRole("button", { name: "Crear formulario" })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("si guardar termina tarde con la ventana abierta, abre el formulario; reintentar no lo duplica", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const almacen = crearAlmacenNavegador();
+      const real = almacen.guardar;
+      let terminar = () => {};
+      const guardados: string[] = [];
+      almacen.guardar = vi.fn((f) => {
+        guardados.push(f.id);
+        return new Promise<void>((ok) => {
+          terminar = () => void real(f).then(ok);
+        });
+      });
+      render(<ListaFormularios almacen={almacen} />);
+      await usuario.click(await screen.findByRole("button", { name: "Crear nuevo formulario" }));
+      const dialogo = screen.getByRole("dialog", { name: "Crear nuevo formulario" });
+      await usuario.click(within(dialogo).getByRole("button", { name: "Plantilla de persona natural" }));
+      await usuario.click(within(dialogo).getByRole("button", { name: "Crear formulario" }));
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      const crear = within(dialogo).getByRole("button", { name: "Crear formulario" });
+      expect(crear).toHaveFocus();
+      await usuario.click(crear);
+      expect(new Set(guardados).size).toBe(1);
+      await act(async () => terminar());
+      await waitFor(() => expect(push).toHaveBeenCalledWith(`/formularios/${guardados[0]}`));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

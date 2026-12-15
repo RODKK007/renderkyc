@@ -3,6 +3,7 @@ import {
   crearFormulario,
   crearFormularioJuridica,
   crearFormularioNatural,
+  crearFormularioVacio,
 } from "@/lib/template/default-kyc";
 import { esquemaFormulario } from "@/lib/template/schema";
 
@@ -83,5 +84,34 @@ describe("crearFormulario", () => {
   it("elige la plantilla según el tipo de persona", () => {
     expect(crearFormulario("natural").tipoPersona).toBe("natural");
     expect(crearFormulario("juridica").tipoPersona).toBe("juridica");
+  });
+});
+
+describe("formulario en blanco y nombre propio", () => {
+  it("crea un formulario vacío válido, sin secciones", () => {
+    const f = crearFormularioVacio("juridica", {
+      titulo: "KYC empresas 2027",
+      generarId: generadorFijo(),
+      ahora: AHORA,
+    });
+    expect(f).toMatchObject({
+      id: "id-1",
+      titulo: "KYC empresas 2027",
+      tipoPersona: "juridica",
+      secciones: [],
+      creadoEn: AHORA.toISOString(),
+    });
+    expect(esquemaFormulario.safeParse(f).success).toBe(true);
+  });
+
+  it("la plantilla base usa el nombre elegido (sin espacios de más)", () => {
+    const f = crearFormulario("natural", { titulo: "  Clientes nuevos  " });
+    expect(f.titulo).toBe("Clientes nuevos");
+    expect(f.secciones).toHaveLength(6);
+  });
+
+  it("sin nombre, usa el nombre de siempre", () => {
+    expect(crearFormulario("natural", { titulo: "   " }).titulo).toBe("KYC persona natural");
+    expect(crearFormularioVacio("natural").titulo).toBe("Formulario sin nombre");
   });
 });

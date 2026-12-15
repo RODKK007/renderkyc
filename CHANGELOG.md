@@ -12,6 +12,8 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
   botones «Deshacer» y «Rehacer» en el editor; ocultar una sección sin
   eliminarla; menos confirmaciones al eliminar; mensajes claros en el correo
   de «Crear cuenta».
+- `docs/specs/data-model.md` con el modelo de datos, y el ai-log nombrado en el
+  índice de las specs (PR #23).
 - Descargar la plantilla como archivo y cargarla en «Mis formularios» como
   copia nueva (PR #19).
 - Documentación de la entrega: diagrama de arquitectura en el README,

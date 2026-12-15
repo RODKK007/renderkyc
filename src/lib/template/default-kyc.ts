@@ -115,14 +115,18 @@ const SECCIONES_NATURAL: SeccionPlantilla[] = [
     ],
   },
   {
+    // Ley 23 de 2015: art. 4 (num. 3, 13 y 18) y art. 34 (plazo de 2 años).
     titulo: "Persona expuesta políticamente (PEP)",
     preguntas: [
-      siNo("¿Es usted una persona expuesta políticamente (PEP)?", { clave: "pep" }),
+      siNo(
+        "¿Es usted, o ha sido en los últimos dos años, una persona expuesta políticamente (PEP)?",
+        { clave: "pep" },
+      ),
       texto("Cargo público que ocupa u ocupó", { siResponde: siEsPep }),
       texto("Institución", { siResponde: siEsPep }),
       fecha("Fecha de inicio del cargo", { siResponde: siEsPep }),
       fecha("Fecha de fin del cargo", { obligatoria: false, siResponde: siEsPep }),
-      siNo("¿Es familiar o colaborador cercano de una PEP?", {
+      siNo("¿Es familiar cercano o estrecho colaborador de una PEP?", {
         clave: "pep_relacionado",
       }),
       texto("Nombre de la PEP con la que tiene relación", {
@@ -130,8 +134,8 @@ const SECCIONES_NATURAL: SeccionPlantilla[] = [
       }),
       lista(
         "Tipo de relación",
-        ["Cónyuge o pareja", "Padre o madre", "Hijo o hija", "Hermano o hermana", "Colaborador cercano"],
-        { permiteOtra: true, siResponde: siEsRelacionado },
+        ["Cónyuge", "Padre o madre", "Hijo o hija", "Hermano o hermana", "Estrecho colaborador"],
+        { siResponde: siEsRelacionado },
       ),
     ],
   },
@@ -214,7 +218,9 @@ const SECCIONES_JURIDICA: SeccionPlantilla[] = [
       }),
       texto("Número de documento de identidad"),
       listaPreparada("Nacionalidad", "pais"),
-      siNo("¿El representante legal es una persona expuesta políticamente (PEP)?"),
+      siNo(
+        "¿El representante legal es, o ha sido en los últimos dos años, una persona expuesta políticamente (PEP)?",
+      ),
     ],
   },
   declaracionYFirma("la empresa"),

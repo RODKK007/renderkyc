@@ -25,6 +25,7 @@ erDiagram
   SECCION {
     string id
     string titulo
+    boolean oculta "opcional"
   }
   PREGUNTA {
     string id
@@ -62,6 +63,7 @@ erDiagram
 | `id` | texto | Único en el formulario |
 | `titulo` | texto | No vacío |
 | `preguntas` | `Pregunta[]` | Puede estar vacía |
+| `oculta` | sí/no, opcional | Si es «sí», la sección se conserva en el editor pero no sale en la vista previa ni en las descargas; las preguntas de otras secciones que dependen de ella tampoco salen |
 
 ### Pregunta
 

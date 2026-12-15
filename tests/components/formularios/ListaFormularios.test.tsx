@@ -169,13 +169,16 @@ describe("ListaFormularios: crear un formulario", () => {
     render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
     const dialogo = await abrirCrear();
     expect(within(dialogo).getByText("¿Cómo quieres empezar?")).toBeInTheDocument();
-    for (const nombre of [
+    const opciones = within(dialogo)
+      .getAllByRole("button")
+      .filter((b) => b.getAttribute("aria-label") !== "Cerrar");
+    // El formulario en blanco va primero.
+    expect(opciones.map((b) => within(b).getByText(/^(Plantilla|Formulario)/).textContent)).toEqual([
+      "Formulario en blanco",
       "Plantilla de persona natural",
       "Plantilla de persona jurídica",
-      "Formulario en blanco",
-    ]) {
-      expect(within(dialogo).getByRole("button", { name: nombre })).toBeEnabled();
-    }
+    ]);
+    for (const b of opciones) expect(b).toBeEnabled();
   });
 
   it("justo después de elegir pide el nombre, con uno sugerido", async () => {

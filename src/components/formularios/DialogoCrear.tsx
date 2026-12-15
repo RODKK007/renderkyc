@@ -17,6 +17,11 @@ type Inicio = "natural" | "juridica" | "vacio";
 
 const INICIOS: { inicio: Inicio; titulo: string; descripcion: string }[] = [
   {
+    inicio: "vacio",
+    titulo: "Formulario en blanco",
+    descripcion: "Sin secciones ni preguntas: lo armas desde cero.",
+  },
+  {
     inicio: "natural",
     titulo: "Plantilla de persona natural",
     descripcion:
@@ -27,11 +32,6 @@ const INICIOS: { inicio: Inicio; titulo: string; descripcion: string }[] = [
     titulo: "Plantilla de persona jurídica",
     descripcion:
       "Datos de la empresa, actividad económica, representante legal y declaración, para completar.",
-  },
-  {
-    inicio: "vacio",
-    titulo: "Formulario en blanco",
-    descripcion: "Sin secciones ni preguntas: lo armas desde cero.",
   },
 ];
 

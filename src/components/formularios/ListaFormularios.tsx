@@ -101,8 +101,9 @@ export function ListaFormularios({
           </p>
           <p className="mt-4 text-base text-texto-suave">
             Si es tu primera vez usando RenderKYC, crea tu primer formulario
-            para empezar a recopilar información de tus clientes. Por ahora los
-            formularios se guardan solo en este navegador.
+            para empezar a recopilar información de tus clientes. Tus
+            formularios se guardan en tu cuenta: puedes abrirlos desde
+            cualquier equipo.
           </p>
         </div>
         <Button onClick={() => setEligiendo(true)}>

@@ -28,7 +28,7 @@ cp .env.example .env.local   # luego completa los valores de Supabase
 npm run dev                  # http://localhost:3000
 ```
 
-## Configurar Supabase (acceso de usuarios)
+## Configurar Supabase (usuarios y formularios)
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. En **Project Settings → API** copia la *Project URL* y la *anon / publishable
@@ -43,6 +43,11 @@ npm run dev                  # http://localhost:3000
      confirmación solo debe poder llevar a tus propios dominios.
 4. Para pruebas, puedes crear usuarios en **Authentication → Users → Add
    user** marcando *Auto Confirm User*.
+5. En **SQL Editor → New query** pega y ejecuta
+   [`supabase/migrations/20261214120000_formularios.sql`](supabase/migrations/20261214120000_formularios.sql).
+   Crea la tabla `formularios` con seguridad por filas (RLS): cada usuario
+   ve y cambia solo sus formularios. La primera vez que alguien entra con una
+   cuenta vacía, se suben los formularios que tenía guardados en ese navegador.
 
 El servicio de correo gratuito de Supabase envía pocos correos por hora; para
 uso real conviene configurar un SMTP propio.
@@ -115,9 +120,10 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 
 - No incluye: grupos de campos repetibles (accionistas, beneficiarios
   finales), carga de archivos ni firma dibujada a mano.
-- Por ahora los formularios se guardan en el navegador (localStorage): no se
-  comparten entre equipos ni navegadores. Guardarlos en Supabase es el
-  siguiente módulo.
+- Cada usuario ve solo sus formularios: todavía no se pueden compartir con
+  otras personas de la organización.
+- Si dos pestañas editan el mismo formulario a la vez, gana el último cambio
+  guardado.
 - El PDF usa la fuente estándar de los lectores de PDF: cubre el español
   (tildes, ñ, ¿, ¡, «, »), pero otros símbolos o emojis se reemplazan.
 - Lo que el cliente escribe en el archivo HTML no se guarda dentro del

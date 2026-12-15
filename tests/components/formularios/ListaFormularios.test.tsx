@@ -92,3 +92,11 @@ describe("ListaFormularios con errores", () => {
     expect(screen.getByRole("dialog", { name: "Descargar formulario" })).toBeInTheDocument();
   });
 });
+
+describe("ListaFormularios: dónde se guardan", () => {
+  it("dice que los formularios se guardan en la cuenta, no en el navegador", async () => {
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    expect(await screen.findByText(/se guardan en tu cuenta/)).toBeInTheDocument();
+    expect(screen.queryByText(/solo en este navegador/)).toBeNull();
+  });
+});

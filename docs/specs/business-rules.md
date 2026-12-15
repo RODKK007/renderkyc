@@ -1,0 +1,82 @@
+# Business rules — reglas del formulario
+
+Las reglas de datos se validan con Zod en `src/lib/template/schema.ts`; las
+de edición, en `src/lib/template/operaciones.ts` y `condiciones.ts`. Los
+mensajes que ve el usuario están en español simple.
+
+## Formulario
+
+- Tiene título (no vacío), tipo de persona (`natural` o `juridica`),
+  secciones, y fechas de creación y de último cambio.
+- Se crea desde una plantilla base: **persona natural** (Datos personales,
+  Actividad económica, Perfil financiero, Persona expuesta políticamente,
+  Perfil del inversionista, Declaración jurada y firma) o **persona
+  jurídica** (plantilla mínima). Todo se puede cambiar después.
+- No puede haber dos secciones ni dos preguntas con el mismo identificador.
+
+## Secciones
+
+- Tienen título (no vacío) y una lista de preguntas (puede estar vacía).
+- Se pueden agregar, renombrar, eliminar, plegar y reordenar (arrastrando o
+  con «Subir»/«Bajar»).
+
+## Preguntas
+
+- Tienen texto (no vacío), tipo y si son obligatorias.
+- **Tipos base (5):** texto corto, párrafo, fecha, sí/no y lista de opciones.
+- **Formato** (solo texto corto): número, moneda (B/.) o porcentaje (%).
+- **Listas:**
+  - se usa una lista preparada (país, tipo de identificación, origen de
+    fondos) **o** opciones propias, no las dos;
+  - las opciones propias son al menos 2, sin vacías y sin repetidas (sin
+    distinguir mayúsculas);
+  - pueden agregar «Otra, especifique», que pide un texto libre;
+  - pueden permitir **varias respuestas** (casillas cuadradas); las de una
+    sola respuesta usan círculos;
+  - opciones, lista preparada, «Otra» y varias respuestas solo aplican a
+    preguntas de lista.
+- Las preguntas se pueden mover entre secciones (arrastrando, también con el
+  teclado).
+
+## Preguntas condicionales
+
+- Una pregunta puede mostrarse solo si otra tiene una respuesta dada
+  (ejemplo: «Cargo público» solo si «¿Es PEP?» = «Sí»).
+- La pregunta de la que depende debe estar **antes** en el formulario y ser
+  de **sí/no** o de **lista de una sola respuesta**; la respuesta esperada
+  debe existir en ella.
+- Si se mueve una pregunta y la condición quedaría antes de su origen, el
+  movimiento se rechaza con un aviso.
+- Si la pregunta de origen se elimina, cambia de tipo, pasa a varias
+  respuestas o deja de ofrecer la respuesta esperada, la condición se quita
+  y se avisa.
+- En la vista previa y en el HTML las condicionales se ocultan hasta que se
+  cumple la condición (en cadena). En el PDF se muestran todas, con la nota
+  «Responda solo si…», y no se exigen, porque la mayoría de los lectores de
+  PDF no ejecutan scripts.
+
+## Exportaciones
+
+- **HTML:** un solo archivo independiente, sin conexión a internet. No
+  envía respuestas (se llena y se imprime). Las obligatorias llevan * y se
+  marcan como requeridas para el navegador y los lectores de pantalla;
+  «Especifique» se marca como requerido solo si se eligió «Otra», y en una
+  lista obligatoria de varias respuestas basta con marcar una casilla. Al imprimirlo en blanco, las listas de hasta 15
+  opciones muestran sus opciones como casillas y las más largas, una línea.
+- **PDF rellenable:** un campo por pregunta, con su texto como descripción
+  para lectores de pantalla; sí/no y listas de hasta 12 opciones como
+  casillas (círculos o cuadros); listas más largas como lista desplegable
+  (o recuadro de varias opciones); párrafos con letra de tamaño automático;
+  saltos de página y pie «Página n de m». Los caracteres que la fuente
+  estándar no tiene se reemplazan.
+- Los cuadros de párrafo no se salen de su tarjeta y crecen con el texto,
+  también al imprimir.
+
+## Guardado y acceso
+
+- Los cambios se guardan solos; si falla, el editor lo dice.
+- Cada usuario ve, cambia y elimina solo sus formularios.
+- La primera vez que alguien entra con una cuenta vacía, se suben a su
+  cuenta los formularios guardados en ese navegador (solo a esa primera
+  cuenta, sin borrarlos del navegador).
+- Contraseña de al menos 8 caracteres; la cuenta se confirma por correo.

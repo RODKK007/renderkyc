@@ -9,6 +9,7 @@ import {
   moverPreguntaA,
   moverSeccion,
   moverSeccionA,
+  ocultarSeccion,
   renombrarFormulario,
   renombrarSeccion,
 } from "@/lib/template/operaciones";
@@ -252,5 +253,35 @@ describe("cambiar una lista a varias respuestas", () => {
     const r = actualizarPregunta(f, { ...lista, seleccionMultiple: true });
     expect(r.formulario.secciones[0].preguntas[1].condicion).toBeUndefined();
     expect(r.aviso).toBeTruthy();
+  });
+});
+
+describe("ocultar una sección sin eliminarla", () => {
+  it("marca la sección como oculta y la vuelve a mostrar", () => {
+    const { formulario: oculta, aviso } = ocultarSeccion(base(), "s1", true);
+    expect(aviso).toBeUndefined();
+    expect(oculta.secciones[0]).toMatchObject({ id: "s1", oculta: true, preguntas: [nombre] });
+    expect(esquemaFormulario.safeParse(oculta).success).toBe(true);
+    const visible = ocultarSeccion(oculta, "s1", false).formulario;
+    expect(visible.secciones[0]).not.toHaveProperty("oculta");
+  });
+
+  it("no cambia nada si ya estaba así", () => {
+    const f = base();
+    expect(ocultarSeccion(f, "s1", false).formulario).toBe(f);
+  });
+
+  it("avisa qué preguntas de otras secciones tampoco saldrán", () => {
+    const f: Formulario = {
+      ...base(),
+      secciones: [
+        { id: "s1", titulo: "PEP", preguntas: [pep] },
+        { id: "s2", titulo: "Cargo", preguntas: [cargo, nombre] },
+      ],
+    };
+    const { aviso } = ocultarSeccion(f, "s1", true);
+    expect(aviso).toBe(
+      "La sección quedó oculta. Tampoco saldrán estas preguntas de otras secciones, porque dependen de ella: «Cargo público».",
+    );
   });
 });

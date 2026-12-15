@@ -13,7 +13,10 @@ import {
   IconoFlechaArriba,
   IconoLapiz,
   IconoMas,
+  IconoOjo,
+  IconoOjoTachado,
   IconoPapelera,
+  Insignia,
 } from "@/components/ui";
 import { preguntasEnOrden } from "@/lib/template/condiciones";
 import type { Direccion } from "@/lib/template/operaciones";
@@ -32,6 +35,8 @@ export interface AccionesSeccion {
   terminarRenombrar: (seccionId: string, nombre?: string) => void;
   moverSeccion: (seccionId: string, direccion: Direccion) => void;
   eliminarSeccion: (seccion: Seccion) => void;
+  /** Oculta la sección (sin borrarla) o la vuelve a mostrar. */
+  ocultarSeccion: (seccion: Seccion) => void;
   abrirNueva: (seccionId: string) => void;
   abrirEdicion: (preguntaId: string) => void;
   moverPregunta: (pregunta: Pregunta, direccion: Direccion) => void;
@@ -115,9 +120,13 @@ export function EditorSeccion({
               "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
             }
           >
-            <span id={idTitulo} className="text-lg font-semibold text-texto">
+            <span
+              id={idTitulo}
+              className={`text-lg font-semibold ${seccion.oculta ? "text-texto-suave" : "text-texto"}`}
+            >
               {seccion.titulo}
             </span>
+            {seccion.oculta && <Insignia variante="contorno">Oculta</Insignia>}
             <span
               aria-hidden="true"
               className="rounded-full border border-borde-suave bg-fondo-vista px-2 py-0.5 text-sm text-texto-suave"
@@ -157,6 +166,15 @@ export function EditorSeccion({
           </BotonIcono>
         </span>
         <BotonIcono
+          id={idBoton("ocultar", seccion.id)}
+          aria-label={
+            seccion.oculta ? `Mostrar sección ${nombre}` : `Ocultar sección ${nombre}`
+          }
+          onClick={() => acciones.ocultarSeccion(seccion)}
+        >
+          {seccion.oculta ? <IconoOjo /> : <IconoOjoTachado />}
+        </BotonIcono>
+        <BotonIcono
           peligro
           aria-label={`Eliminar sección ${nombre}`}
           onClick={() => acciones.eliminarSeccion(seccion)}
@@ -164,6 +182,13 @@ export function EditorSeccion({
           <IconoPapelera />
         </BotonIcono>
       </div>
+
+      {seccion.oculta && (
+        <p className="px-4 pb-3 text-base text-texto-suave">
+          Esta sección está oculta: se conserva aquí, pero no aparece en la vista
+          previa ni en el formulario que descargues.
+        </p>
+      )}
 
       {renombrando && (
         <div className="px-4 pb-4">

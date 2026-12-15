@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import type { EstadoFormulario } from "@/lib/auth/estado";
 import { MensajeError } from "./MensajeError";
@@ -16,6 +16,19 @@ const enlace =
 
 export function FormularioRegistro({ accion }: { accion: Accion }) {
   const [estado, enviar, enviando] = useActionState(accion, {});
+  const refFormulario = useRef<HTMLFormElement>(null);
+  // Respuesta cuyo error del correo ya se corrigió escribiendo en el campo.
+  const [correoCorregido, setCorreoCorregido] = useState<EstadoFormulario>();
+  const errorCorreo =
+    correoCorregido === estado ? undefined : estado.errores?.correo;
+
+  // Tras una respuesta con errores, el foco va al primer campo a corregir.
+  useEffect(() => {
+    if (!estado.errores) return;
+    refFormulario.current
+      ?.querySelector<HTMLInputElement>('[aria-invalid="true"]')
+      ?.focus();
+  }, [estado]);
 
   if (estado.enviado) {
     return (
@@ -36,7 +49,7 @@ export function FormularioRegistro({ accion }: { accion: Accion }) {
   }
 
   return (
-    <form action={enviar} noValidate className="flex flex-col gap-5">
+    <form ref={refFormulario} action={enviar} noValidate className="flex flex-col gap-5">
       <MensajeError texto={estado.mensaje} />
       <Input
         label="Correo electrónico"
@@ -44,7 +57,10 @@ export function FormularioRegistro({ accion }: { accion: Accion }) {
         type="email"
         autoComplete="email"
         defaultValue={estado.valores?.correo}
-        error={estado.errores?.correo}
+        error={errorCorreo}
+        onChange={() => {
+          if (estado.errores?.correo) setCorreoCorregido(estado);
+        }}
       />
       <Input
         label="Contraseña"

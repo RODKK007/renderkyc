@@ -10,6 +10,8 @@ export interface EstadoEditor {
   versionGuardada: number;
   errorGuardado: boolean;
   aviso?: string;
+  /** El aviso viene de un cambio que sí se hizo (se ofrece deshacerlo). */
+  avisoDeshacible?: boolean;
   /** Sube con cada aviso nuevo (aunque repita el texto), para llevarle el foco. */
   avisoId: number;
   /** Versiones anteriores del formulario, para «Deshacer» (la última al final). */
@@ -66,12 +68,13 @@ export function reducirEditor(estado: EstadoEditor, accion: AccionEditor): Estad
       // Sin cambio (p. ej. un movimiento no permitido): el aviso no tiene nada
       // que deshacer.
       if (formulario === estado.formulario)
-        return { ...estado, aviso, avisoId, ultimoCambio: undefined };
+        return { ...estado, aviso, avisoId, avisoDeshacible: false, ultimoCambio: undefined };
       return {
         ...estado,
         formulario,
         aviso,
         avisoId,
+        avisoDeshacible: Boolean(aviso),
         version: estado.version + 1,
         pasado: [...estado.pasado, estado.formulario].slice(-MAX_DESHACER),
         futuro: [],
@@ -113,6 +116,6 @@ export function reducirEditor(estado: EstadoEditor, accion: AccionEditor): Estad
     case "error_guardado":
       return { ...estado, errorGuardado: true };
     case "cerrar_aviso":
-      return { ...estado, aviso: undefined };
+      return { ...estado, aviso: undefined, avisoDeshacible: undefined };
   }
 }

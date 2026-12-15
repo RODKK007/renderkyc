@@ -48,7 +48,7 @@ function DialogoAbierto({
     // Primer campo del contenido (no el botón de cerrar del encabezado).
     const cuerpo = dialogo.querySelector<HTMLElement>("[data-cuerpo]");
     const primero =
-      cuerpo?.querySelector<HTMLElement>("[autofocus]") ??
+      cuerpo?.querySelector<HTMLElement>("[autofocus], [data-autofocus]") ??
       cuerpo?.querySelector<HTMLElement>(ENFOCABLES) ??
       dialogo.querySelector<HTMLElement>(ENFOCABLES);
     primero?.focus();

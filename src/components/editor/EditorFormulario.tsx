@@ -99,7 +99,14 @@ export function EditorFormulario({
   // Se da una lista: el primero que exista y no esté deshabilitado (p. ej. si
   // «Subir» quedó deshabilitado porque el elemento ya es el primero).
   const focoPendiente = useRef<string[] | null>(null);
+  // Con la ventana de un aviso abierta, el foco que se pidió se guarda para
+  // cuando se cierre (si no, se iría detrás de la ventana).
+  const volverTrasAviso = useRef<string[] | null>(null);
   useEffect(() => {
+    if (focoPendiente.current && estado.aviso) {
+      volverTrasAviso.current = focoPendiente.current;
+      focoPendiente.current = null;
+    }
     if (focoPendiente.current) {
       const destino = focoPendiente.current
         .map((id) => document.getElementById(id))
@@ -108,15 +115,6 @@ export function EditorFormulario({
       focoPendiente.current = null;
     }
   });
-
-  // Cada aviso nuevo recibe el foco (así se ve aunque se esté más abajo en la
-  // página); al cerrarlo, el foco vuelve a donde estaba.
-  const volverTrasAviso = useRef<string | null>(null);
-  useEffect(() => {
-    if (estado.avisoId === 0) return;
-    volverTrasAviso.current = document.activeElement?.id || null;
-    document.getElementById(ID_AVISO)?.focus();
-  }, [estado.avisoId]);
 
   // Cargar el formulario.
   useEffect(() => {
@@ -175,7 +173,11 @@ export function EditorFormulario({
   // Mac). No se usan mientras se escribe en un campo (ahí deshacen el texto)
   // ni con una ventana abierta.
   const hayVentana =
-    Boolean(edicion) || descargando || renombrando !== null || seccionPorEliminar !== null;
+    Boolean(edicion) ||
+    descargando ||
+    renombrando !== null ||
+    seccionPorEliminar !== null ||
+    Boolean(estado.aviso);
   useEffect(() => {
     if (hayVentana) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -211,6 +213,14 @@ export function EditorFormulario({
     direccion === "arriba"
       ? [idBoton("subir", id), idBoton("bajar", id)]
       : [idBoton("bajar", id), idBoton("subir", id)];
+
+  const cerrarAviso = () => {
+    dispatch({ tipo: "cerrar_aviso" });
+    // Si la acción pidió llevar el foco a algún lugar, va ahí; si no, la
+    // ventana lo devuelve a donde estaba.
+    if (volverTrasAviso.current) enfocar(...volverTrasAviso.current);
+    volverTrasAviso.current = null;
+  };
 
   const eliminarSeccionYa = (seccion: Seccion) => {
     cambiar(
@@ -486,46 +496,6 @@ export function EditorFormulario({
             </div>
           )}
         </div>
-        {estado.aviso && (
-          <div className="px-6 pb-4">
-            <div
-              id={ID_AVISO}
-              role="alert"
-              tabIndex={-1}
-              className={
-                "flex flex-wrap items-center justify-between gap-3 rounded-lg border " +
-                "border-peligro bg-peligro-claro p-4 " +
-                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
-              }
-            >
-              <p className="text-base font-medium text-texto">{estado.aviso}</p>
-              <div className="flex flex-wrap gap-3">
-                {estado.ultimoCambio && (
-                  <Button
-                    variante="secundario"
-                    aria-label="Deshacer la eliminación"
-                    onClick={() => {
-                      deshacer();
-                      enfocar("btn-deshacer", "btn-rehacer");
-                    }}
-                  >
-                    <IconoDeshacer />
-                    Deshacer
-                  </Button>
-                )}
-                <Button
-                  variante="secundario"
-                  onClick={() => {
-                    dispatch({ tipo: "cerrar_aviso" });
-                    enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
-                  }}
-                >
-                  Entendido
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
 
       <div
@@ -600,6 +570,39 @@ export function EditorFormulario({
         formulario={formulario}
         alCerrar={() => setDescargando(false)}
       />
+
+      <Dialogo
+        key={estado.avisoId}
+        abierto={Boolean(estado.aviso)}
+        titulo={estado.avisoDeshacible ? "Revisa este cambio" : "No se puede hacer este cambio"}
+        rol="alertdialog"
+        idDescripcion={ID_AVISO}
+        ancho="max-w-lg"
+        alCerrar={cerrarAviso}
+      >
+        <p id={ID_AVISO} className="text-base text-texto">
+          {estado.aviso}
+        </p>
+        <div className="mt-8 flex flex-wrap justify-end gap-3">
+          {estado.avisoDeshacible && (
+            <Button
+              variante="secundario"
+              aria-label="Deshacer este cambio"
+              onClick={() => {
+                volverTrasAviso.current = null;
+                deshacer();
+                enfocar("btn-deshacer", "btn-rehacer");
+              }}
+            >
+              <IconoDeshacer />
+              Deshacer
+            </Button>
+          )}
+          <Button data-autofocus onClick={cerrarAviso}>
+            Entendido
+          </Button>
+        </div>
+      </Dialogo>
 
       <DialogoConfirmar
         abierto={seccionPorEliminar !== null}

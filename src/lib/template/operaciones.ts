@@ -74,7 +74,8 @@ function problemaDeOrden(f: Formulario): string | undefined {
   for (const p of preguntasEnOrden(f)) {
     if (p.condicion && !vistas.has(p.condicion.preguntaId)) {
       const origen = todas.get(p.condicion.preguntaId);
-      return `No se puede mover: «${p.texto}» depende de «${origen?.texto ?? "otra pregunta"}», que debe ir antes.`;
+      const deQue = origen ? `«${origen.texto}»` : "otra pregunta";
+      return `«${p.texto}» se muestra según la respuesta a ${deQue}, así que tiene que ir después de esa pregunta. Mueve primero ${deQue} o quita «Mostrar solo si…» de «${p.texto}».`;
     }
     vistas.add(p.id);
   }
@@ -84,7 +85,10 @@ function problemaDeOrden(f: Formulario): string | undefined {
 function conLimpieza(f: Formulario, motivo: string): Resultado {
   const { formulario, afectadas } = limpiarCondiciones(f);
   return afectadas.length
-    ? { formulario, aviso: `Se quitó la condición de estas preguntas, ${motivo}: ${listaDeTextos(afectadas)}.` }
+    ? {
+        formulario,
+        aviso: `Estas preguntas ya no tienen «Mostrar solo si…» y ahora se muestran siempre, ${motivo}: ${listaDeTextos(afectadas)}.`,
+      }
     : { formulario };
 }
 
@@ -147,7 +151,7 @@ export function ocultarSeccion(f: Formulario, seccionId: string, oculta: boolean
   return arrastradas.length
     ? {
         formulario: nuevo,
-        aviso: `La sección quedó oculta. Tampoco saldrán estas preguntas de otras secciones, porque dependen de ella: ${listaDeTextos(arrastradas)}.`,
+        aviso: `La sección «${seccion.titulo}» quedó oculta: no sale en la vista previa ni en las descargas. Estas preguntas de otras secciones tampoco saldrán, porque dependen de ella: ${listaDeTextos(arrastradas)}.`,
       }
     : { formulario: nuevo };
 }

@@ -171,20 +171,22 @@ describe("EditorFormulario", () => {
     expect(within(editor()).getByText("Se muestra si «¿Es PEP?» es «Sí»")).toBeInTheDocument();
   });
 
-  it("al eliminar una pregunta avisa qué condiciones se quitaron", async () => {
+  it("al eliminar una pregunta avisa en una ventana qué condiciones se quitaron", async () => {
     const { editor } = await abrir();
     await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("«Cargo público»");
+    const ventana = screen.getByRole("alertdialog", { name: "Revisa este cambio" });
+    expect(ventana).toHaveAccessibleDescription(/ahora se muestran siempre.*«Cargo público»/);
     expect(within(editor()).queryByText(/Se muestra si/)).not.toBeInTheDocument();
   });
 
-  it("lleva el foco al aviso y, al cerrarlo, a «Agregar pregunta» de esa sección", async () => {
+  it("lleva el foco a la ventana del aviso y, al cerrarla, a «Agregar pregunta» de esa sección", async () => {
     const { editor } = await abrir();
     await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
-    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Entendido" })).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(
       within(editor()).getByRole("button", { name: "Agregar pregunta a «PEP»" }),
     ).toHaveFocus();
@@ -198,14 +200,17 @@ describe("EditorFormulario", () => {
     ).toHaveFocus();
   });
 
-  it("vuelve a llevar el foco al aviso si se repite el mismo aviso", async () => {
+  it("vuelve a mostrar la ventana si se repite el mismo aviso", async () => {
     const { editor } = await abrir();
     await desplegar("PEP");
     const subir = within(editor()).getByRole("button", { name: "Subir «Cargo público»" });
     await userEvent.click(subir);
-    subir.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(subir).toHaveFocus();
     await userEvent.click(subir);
-    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.getByRole("alertdialog", { name: "No se puede hacer este cambio" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entendido" })).toHaveFocus();
   });
 
   it("pregunta en una ventana propia antes de eliminar una sección con preguntas", async () => {
@@ -250,8 +255,12 @@ describe("EditorFormulario", () => {
     const { editor } = await abrir();
     await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Subir «Cargo público»" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("No se puede mover");
+    const ventana = screen.getByRole("alertdialog", { name: "No se puede hacer este cambio" });
+    expect(ventana).toHaveTextContent("tiene que ir después de esa pregunta");
+    // No cambió nada: no hay nada que deshacer.
+    expect(within(ventana).queryByRole("button", { name: /Deshacer/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Entendido" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -379,6 +388,30 @@ describe("EditorFormulario: ocultar secciones", () => {
     await userEvent.click(mostrar);
     expect(within(vista()).getByRole("heading", { name: "1. Datos" })).toBeInTheDocument();
   });
+
+  it("si otras preguntas dependen de la sección, avisa en una ventana y se puede deshacer", async () => {
+    const f = fixture();
+    f.secciones.push({
+      id: "s3",
+      titulo: "Más datos",
+      preguntas: [
+        {
+          id: "entidad",
+          texto: "Entidad pública",
+          tipo: "texto_corto",
+          obligatoria: false,
+          condicion: { preguntaId: "pep", valorEsperado: "Sí" },
+        },
+      ],
+    });
+    const { editor, vista } = await abrir(f);
+    await userEvent.click(within(editor()).getByRole("button", { name: "Ocultar sección «PEP»" }));
+    const ventana = screen.getByRole("alertdialog", { name: "Revisa este cambio" });
+    expect(ventana).toHaveTextContent("La sección «PEP» quedó oculta");
+    expect(ventana).toHaveTextContent("«Entidad pública»");
+    await userEvent.click(within(ventana).getByRole("button", { name: "Deshacer este cambio" }));
+    expect(within(vista()).getByRole("heading", { name: "2. PEP" })).toBeInTheDocument();
+  });
 });
 
 
@@ -387,7 +420,8 @@ describe("EditorFormulario: deshacer junto al aviso", () => {
     const { editor } = await abrir();
     await desplegar("PEP");
     await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «¿Es PEP?»" }));
-    await userEvent.click(screen.getByRole("button", { name: "Deshacer la eliminación" }));
+    await userEvent.click(screen.getByRole("button", { name: "Deshacer este cambio" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(within(editor()).getByText("¿Es PEP?")).toBeInTheDocument();
     expect(within(editor()).getByText("Se muestra si «¿Es PEP?» es «Sí»")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rehacer" })).toHaveFocus();

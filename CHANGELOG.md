@@ -10,6 +10,9 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
   preguntas) salen en una ventana propia de la app, con textos más claros:
   qué se pierde, qué preguntas de otras secciones se ven afectadas y si se
   puede deshacer. El foco empieza en «Cancelar».
+- Los avisos del editor (condiciones quitadas, sección oculta, movimiento no
+  permitido) también salen en una ventana, con textos que dicen qué hacer y,
+  si el cambio se hizo, un botón para deshacerlo.
 - Ajustes de uso (revisión del director, 15 dic 2026): al crear un formulario
   se elige primero plantilla o en blanco y luego el nombre; crear otro
   formulario ya no se queda bloqueado y, si falla, sale un mensaje claro;

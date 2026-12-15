@@ -93,7 +93,7 @@ describe("formulario y secciones", () => {
     ];
     const r = moverSeccion(f, "s2", "arriba");
     expect(r.formulario).toBe(f);
-    expect(r.aviso).toContain("«Cargo público» depende de «¿Es PEP?»");
+    expect(r.aviso).toContain("«Cargo público» se muestra según la respuesta a «¿Es PEP?»");
   });
 
   it("al eliminar una sección quita las condiciones que dependían de ella", () => {
@@ -158,7 +158,7 @@ describe("preguntas", () => {
     expect(textos(r.formulario, 1)).toEqual(["cargo"]);
     expect(r.formulario.secciones[1].preguntas[0].condicion).toBeUndefined();
     expect(r.aviso).toBe(
-      "Se quitó la condición de estas preguntas, porque dependían de la que eliminaste: «Cargo público».",
+      "Estas preguntas ya no tienen «Mostrar solo si…» y ahora se muestran siempre, porque dependían de la que eliminaste: «Cargo público».",
     );
   });
 
@@ -180,7 +180,7 @@ describe("preguntas", () => {
     const r = moverPregunta(f, "cargo", "arriba");
     expect(r.formulario).toBe(f);
     expect(r.aviso).toBe(
-      "No se puede mover: «Cargo público» depende de «¿Es PEP?», que debe ir antes.",
+      "«Cargo público» se muestra según la respuesta a «¿Es PEP?», así que tiene que ir después de esa pregunta. Mueve primero «¿Es PEP?» o quita «Mostrar solo si…» de «Cargo público».",
     );
     expect(moverPregunta(f, "pep", "abajo").aviso).toBeDefined();
   });
@@ -210,7 +210,7 @@ describe("mover a una posición (arrastrar)", () => {
     };
     const r = moverSeccionA(f, "s2", 0);
     expect(r.formulario).toBe(f);
-    expect(r.aviso).toContain("No se puede mover");
+    expect(r.aviso).toContain("tiene que ir después de esa pregunta");
   });
 
   it("mueve una pregunta dentro de su sección", () => {
@@ -235,7 +235,7 @@ describe("mover a una posición (arrastrar)", () => {
     const f = base();
     const r = moverPreguntaA(f, "cargo", "s1", 0);
     expect(r.formulario).toBe(f);
-    expect(r.aviso).toContain("«Cargo público» depende de «¿Es PEP?»");
+    expect(r.aviso).toContain("«Cargo público» se muestra según la respuesta a «¿Es PEP?»");
   });
 
   it("no cambia nada si la pregunta o la sección destino no existen", () => {
@@ -281,7 +281,7 @@ describe("ocultar una sección sin eliminarla", () => {
     };
     const { aviso } = ocultarSeccion(f, "s1", true);
     expect(aviso).toBe(
-      "La sección quedó oculta. Tampoco saldrán estas preguntas de otras secciones, porque dependen de ella: «Cargo público».",
+      "La sección «PEP» quedó oculta: no sale en la vista previa ni en las descargas. Estas preguntas de otras secciones tampoco saldrán, porque dependen de ella: «Cargo público».",
     );
   });
 });

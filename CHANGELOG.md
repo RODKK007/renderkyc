@@ -6,6 +6,8 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
 ## Sin publicar
 
+- `docs/specs/data-model.md` con el modelo de datos, y el ai-log nombrado en el
+  índice de las specs (PR #23).
 - Descargar la plantilla como archivo y cargarla en «Mis formularios» como
   copia nueva (PR #19).
 - Documentación de la entrega: diagrama de arquitectura en el README,

@@ -24,8 +24,10 @@ export default function PaginaFormularios() {
           </Button>
         </form>
       </BarraSuperior>
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-6 py-10 sm:px-12 lg:py-14">
-        <ListaFormularios />
+      <main className="flex flex-1 flex-col bg-fondo-vista">
+        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-6 py-10 sm:px-12 lg:py-14">
+          <ListaFormularios />
+        </div>
       </main>
     </>
   );

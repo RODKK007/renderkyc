@@ -35,6 +35,7 @@ import {
   Insignia,
 } from "@/components/ui";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
+import { Marca } from "@/components/Marca";
 import { generarId } from "@/lib/id";
 import { almacenApp } from "@/lib/almacen/app";
 import type { AlmacenFormularios } from "@/lib/almacen/formularios";
@@ -383,19 +384,19 @@ export function EditorFormulario({
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b border-borde-suave bg-superficie">
+      <header className="sticky top-0 z-10 border-b border-borde-suave bg-superficie/95 backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 py-3">
           <Link
             href="/formularios"
-            className="rounded text-xl font-bold text-texto focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foco"
+            className="rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foco"
           >
-            RenderKYC
+            <Marca tamano="chico" />
             <span className="sr-only">: volver a mis formularios</span>
           </Link>
           <span aria-hidden="true" className="text-xl text-decorativo-suave">
             /
           </span>
-          <h1 className="min-w-0 text-lg font-semibold text-texto">
+          <h1 className="min-w-0 text-lg font-semibold tracking-tight text-texto">
             {formulario.titulo}
           </h1>
           <BotonIcono

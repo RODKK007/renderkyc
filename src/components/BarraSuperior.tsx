@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Marca } from "./Marca";
 
 /** Barra superior de las pantallas internas: marca a la izquierda, extras a la derecha. */
 export function BarraSuperior({ children }: { children?: ReactNode }) {
   return (
-    <header className="border-b border-borde-suave bg-superficie">
+    <header className="sticky top-0 z-20 border-b border-borde-suave bg-superficie/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-12">
         <Link
           href="/formularios"
-          className="rounded text-2xl font-bold text-texto focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foco"
+          className="rounded-lg focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-foco"
         >
-          RenderKYC
+          <Marca />
         </Link>
         <div className="flex flex-wrap items-center gap-4">{children}</div>
       </div>

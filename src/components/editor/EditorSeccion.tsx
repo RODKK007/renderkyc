@@ -93,7 +93,7 @@ export function EditorSeccion({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-labelledby={idTitulo}
       className={
-        "rounded-[10px] border border-borde-medio bg-superficie " +
+        "rounded-[10px] border border-borde-medio bg-superficie shadow-xs " +
         (isDragging ? "relative z-10 shadow-lg" : "") +
         // Una pregunta sobre la sección (plegada o vacía) irá al final de ella.
         (isOver && String(active?.id).startsWith("p:")

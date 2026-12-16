@@ -34,9 +34,9 @@ export function VistaPrevia({ formulario: completo }: { formulario: Formulario }
     setRespuestas((r) => ({ ...r, [id]: valor }));
 
   return (
-    <article className="flex flex-col gap-10 rounded-[10px] border border-borde-medio bg-superficie p-6 sm:p-12">
+    <article className="flex flex-col gap-10 rounded-xl border border-borde-medio bg-superficie p-6 shadow-sm sm:p-12">
       <header className="flex flex-col gap-1">
-        <h2 className="text-2xl font-bold text-texto">{formulario.titulo}</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-texto">{formulario.titulo}</h2>
         <p className="text-base text-texto-suave">
           {ETIQUETAS_PERSONA[formulario.tipoPersona]} · Formulario de debida diligencia
         </p>

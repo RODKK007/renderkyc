@@ -116,7 +116,7 @@ export function ListaFormularios({
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-3xl font-bold text-texto">Mis formularios</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-texto sm:text-4xl">Mis formularios</h1>
           <p className="text-lg text-texto-suave">
             Formularios KYC para personas naturales y jurídicas
           </p>
@@ -157,7 +157,7 @@ export function ListaFormularios({
       {formularios === null ? (
         <p className="text-base text-texto-suave">Cargando formularios…</p>
       ) : formularios.length === 0 ? (
-        <section className="rounded-[10px] border border-dashed border-borde-medio p-8 text-center">
+        <section className="flex flex-col items-center rounded-2xl border border-dashed border-borde bg-superficie px-8 py-12 text-center">
           <h2 className="text-xl font-semibold text-texto">
             Todavía no tienes formularios
           </h2>
@@ -223,10 +223,10 @@ function TarjetaFormulario({
 }) {
   const [descargando, setDescargando] = useState(false);
   return (
-    <li className="flex flex-col rounded-[10px] border border-borde-medio bg-superficie p-6">
+    <li className="flex flex-col rounded-xl border border-borde-medio bg-superficie p-6 shadow-xs transition-shadow hover:shadow-md">
       <div className="flex flex-col items-start gap-2 border-b border-borde-suave pb-4">
         <Insignia>{ETIQUETAS_PERSONA[f.tipoPersona]}</Insignia>
-        <h2 className="text-xl font-semibold text-texto">{f.titulo}</h2>
+        <h2 className="text-xl font-semibold tracking-tight break-words text-texto">{f.titulo}</h2>
         <p className="text-base text-texto-suave">
           {haceCuanto(f.actualizadoEn)}
         </p>

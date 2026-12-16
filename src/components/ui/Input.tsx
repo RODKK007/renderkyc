@@ -33,9 +33,9 @@ export function Input({
         aria-describedby={descripcion}
         className={
           "min-h-11 rounded-lg border bg-superficie px-3.5 py-2 text-base text-texto " +
-          "placeholder:text-texto-suave " +
+          "placeholder:text-texto-suave transition-colors " +
           "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-foco " +
-          (error ? "border-peligro " : "border-borde ") +
+          (error ? "border-peligro " : "border-borde hover:border-texto-suave ") +
           className
         }
         {...props}

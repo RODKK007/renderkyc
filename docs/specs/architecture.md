@@ -1,6 +1,7 @@
 # Architecture — cómo está construido
 
-El diagrama general está en el [README](../../README.md#arquitectura).
+El diagrama final está en el [README](../../README.md#arquitectura) y, junto
+con el original, más abajo en «Arquitectura original y final».
 
 ## Piezas
 
@@ -72,3 +73,86 @@ El diagrama general está en el [README](../../README.md#arquitectura).
 Vitest con jsdom y Testing Library (`tests/`): lógica del modelo,
 operaciones, exportaciones (el PDF generado se vuelve a abrir con pdf-lib),
 almacenes (con un cliente falso de Supabase) y componentes.
+
+## Arquitectura original y final
+
+### Original (plan del 14 dic 2026)
+
+Sale del primer commit del repositorio (`8692f91`, `CLAUDE.md`): stack,
+estructura de carpetas y la nota «Next.js ↔ Supabase ↔ exportación
+HTML/PDF». Era un plan, antes de escribir código.
+
+```mermaid
+flowchart LR
+  U["Personal de finanzas<br/>(navegador)"]
+
+  subgraph Vercel["Next.js (App Router) en Vercel"]
+    A["Acceso<br/>/login"]
+    L["Lista de formularios<br/>/formularios"]
+    E["Editor + vista previa en vivo<br/>/formularios/[id]<br/>(pregunta editada en línea)"]
+    M[("Plantilla (Zod)<br/>schema.ts · default-kyc.ts")]
+    X["Exportación<br/>html.ts · pdf.ts (pdf-lib) · json.ts"]
+    R["Listas precargadas"]
+    C["Clientes Supabase<br/>client.ts · server.ts"]
+  end
+
+  subgraph Supabase
+    AU["Auth"]
+    DB[("Postgres")]
+  end
+
+  U --> A & L & E
+  A --> C
+  L & E <--> M
+  M <--> C
+  C <--> AU & DB
+  R --> E & X
+  M --> X
+  X -->|"HTML / PDF / plantilla"| U
+```
+
+### Final (versión de entrega, v1.0-entrega)
+
+Es el diagrama del [README](../../README.md#arquitectura).
+
+```mermaid
+flowchart LR
+  U["Personal de finanzas<br/>(navegador)"]
+
+  subgraph Vercel["Next.js 16 en Vercel"]
+    P["proxy.ts<br/>sesión y rutas protegidas"]
+    A["Acceso<br/>/login · /registro · /auth/confirm"]
+    L["Mis formularios<br/>/formularios"]
+    E["Editor + vista previa en vivo<br/>/formularios/[id]"]
+    M[("Modelo único<br/>Formulario (Zod)")]
+    S["Almacén<br/>AlmacenFormularios"]
+    X["Exportación (en el navegador)<br/>HTML · PDF rellenable (pdf-lib)"]
+    R["Listas precargadas<br/>país · identificación · origen de fondos"]
+  end
+
+  subgraph Supabase
+    AU["Auth<br/>usuarios y sesiones"]
+    DB[("Postgres<br/>tabla formularios + RLS")]
+  end
+
+  U --> P --> A & L & E
+  A <--> AU
+  L & E <--> M
+  M <--> S
+  S <-->|"guardar / leer<br/>(solo los del usuario)"| DB
+  M --> X
+  R --> E & X
+  X -->|"archivo .html / .pdf"| U
+```
+
+### Qué cambió y por qué
+
+| Del plan original | A la versión final | Por qué |
+| --- | --- | --- |
+| Solo `/login` | `/login`, `/registro` y `/auth/confirm`, con `proxy.ts` que refresca la sesión y protege `/formularios` | Supabase Auth con cookies necesita refrescar la sesión en cada petición |
+| El editor hablaba con Supabase directamente | Interfaz `AlmacenFormularios` (`src/lib/almacen/`) | Se empezó guardando en el navegador (`localStorage`) y se pasó a Supabase sin tocar el editor; la primera vez se suben los formularios que había en el navegador |
+| Postgres sin detalle | Tabla `formularios` con el formulario completo en `jsonb` y seguridad por filas (RLS) | El modelo puede crecer sin migrar columnas; cada usuario ve solo lo suyo |
+| Exportación sin lugar definido | HTML y PDF se generan en el navegador; pdf-lib se carga solo al pedir el PDF | Sin servidor de archivos ni costo por descarga; los datos no salen del equipo |
+| Pregunta editada en línea, debajo de la pregunta | Ventana emergente sobre el editor (`Dialogo.tsx`) | Decisión del director, 14 dic 2026 |
+| — | Deshacer y rehacer, ocultar sección, avisos en ventanas, recorrido guiado | Revisión del director del 15 dic 2026 y pedidos del 16 dic 2026 |
+

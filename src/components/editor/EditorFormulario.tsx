@@ -36,6 +36,10 @@ import {
 } from "@/components/ui";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { Marca } from "@/components/Marca";
+import { BotonRecorrido } from "@/components/recorrido/BotonRecorrido";
+import { RecorridoGuiado } from "@/components/recorrido/RecorridoGuiado";
+import { useRecorrido } from "@/components/recorrido/usarRecorrido";
+import { PASOS_EDITOR } from "@/lib/recorrido/pasos";
 import { generarId } from "@/lib/id";
 import { almacenApp } from "@/lib/almacen/app";
 import type { AlmacenFormularios } from "@/lib/almacen/formularios";
@@ -80,11 +84,14 @@ const enlaceVolver =
 export interface EditorFormularioProps {
   id: string;
   almacen?: AlmacenFormularios;
+  /** Mostrar el recorrido guiado solo, la primera vez que se entra. */
+  recorridoInicial?: boolean;
 }
 
 export function EditorFormulario({
   id,
   almacen = almacenApp(),
+  recorridoInicial = false,
 }: EditorFormularioProps) {
   const [estado, dispatch] = useReducer(reducirEditor, estadoInicial);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
@@ -95,6 +102,10 @@ export function EditorFormulario({
   const [seccionPorEliminar, setSeccionPorEliminar] = useState<Seccion | null>(null);
   /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
   const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
+  const recorrido = useRecorrido("editor", {
+    automatico: recorridoInicial,
+    listo: estado.cargado && Boolean(estado.formulario),
+  });
 
   // Foco a mover después del próximo render (al cerrar un formulario o mover algo).
   // Se da una lista: el primero que exista y no esté deshabilitado (p. ej. si
@@ -178,7 +189,8 @@ export function EditorFormulario({
     descargando ||
     renombrando !== null ||
     seccionPorEliminar !== null ||
-    Boolean(estado.aviso);
+    Boolean(estado.aviso) ||
+    recorrido.abierto;
   useEffect(() => {
     if (hayVentana) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -396,34 +408,41 @@ export function EditorFormulario({
           <span aria-hidden="true" className="text-xl text-decorativo-suave">
             /
           </span>
-          <h1 className="min-w-0 text-lg font-semibold tracking-tight text-texto">
-            {formulario.titulo}
-          </h1>
-          <BotonIcono
-            id={idBoton("nombre", RENOMBRAR_FORMULARIO)}
-            aria-label="Cambiar nombre del formulario"
-            onClick={() => {
-              setEdicion(null);
-              setRenombrando(RENOMBRAR_FORMULARIO);
-            }}
+          <div
+            data-recorrido="nombre"
+            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
           >
-            <IconoLapiz />
-          </BotonIcono>
-          <Insignia>{ETIQUETAS_PERSONA[formulario.tipoPersona]}</Insignia>
-          <p
-            role="status"
-            className={
-              "rounded-full px-3 py-0.5 text-sm " +
-              (estado.errorGuardado
-                ? "border border-peligro bg-peligro-claro font-semibold text-peligro"
-                : "border border-borde-suave bg-fondo-vista text-texto-suave")
-            }
-          >
-            {textoEstado}
-          </p>
+            <h1 className="min-w-0 text-lg font-semibold tracking-tight text-texto">
+              {formulario.titulo}
+            </h1>
+            <BotonIcono
+              id={idBoton("nombre", RENOMBRAR_FORMULARIO)}
+              aria-label="Cambiar nombre del formulario"
+              onClick={() => {
+                setEdicion(null);
+                setRenombrando(RENOMBRAR_FORMULARIO);
+              }}
+            >
+              <IconoLapiz />
+            </BotonIcono>
+            <Insignia>{ETIQUETAS_PERSONA[formulario.tipoPersona]}</Insignia>
+            <p
+              role="status"
+              className={
+                "rounded-full px-3 py-0.5 text-sm " +
+                (estado.errorGuardado
+                  ? "border border-peligro bg-peligro-claro font-semibold text-peligro"
+                  : "border border-borde-suave bg-fondo-vista text-texto-suave")
+              }
+            >
+              {textoEstado}
+            </p>
+          </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
+            <BotonRecorrido onClick={recorrido.iniciar} />
             <Button
               id="btn-deshacer"
+              data-recorrido="deshacer"
               variante="secundario"
               disabled={estado.pasado.length === 0}
               onClick={() => {
@@ -451,7 +470,7 @@ export function EditorFormulario({
               <IconoRehacer />
               Rehacer
             </Button>
-            <Button onClick={() => setDescargando(true)}>
+            <Button data-recorrido="descargar" onClick={() => setDescargando(true)}>
               <IconoDescarga />
               Descargar
             </Button>
@@ -538,7 +557,11 @@ export function EditorFormulario({
               ))}
             </SortableContext>
           </DndContext>
-          <BotonAgregar id="btn-agregar-seccion" onClick={agregarSeccion}>
+          <BotonAgregar
+            id="btn-agregar-seccion"
+            data-recorrido="agregar-seccion"
+            onClick={agregarSeccion}
+          >
             <IconoMas />
             Agregar sección
           </BotonAgregar>
@@ -553,6 +576,7 @@ export function EditorFormulario({
 
         <section
           aria-label="Vista previa"
+          data-recorrido="vista-previa"
           tabIndex={0}
           className={
             "bg-fondo-vista p-6 lg:p-12 " +
@@ -571,6 +595,14 @@ export function EditorFormulario({
         formulario={formulario}
         alCerrar={() => setDescargando(false)}
       />
+
+      {recorrido.abierto && (
+        <RecorridoGuiado
+          titulo="Recorrido del editor"
+          pasos={PASOS_EDITOR}
+          alCerrar={recorrido.cerrar}
+        />
+      )}
 
       <Dialogo
         key={estado.avisoId}

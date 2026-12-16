@@ -6,6 +6,12 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
 ## Sin publicar
 
+- Recorrido guiado dentro de la app: la primera vez que se entra a «Mis
+  formularios» y al editor, la pantalla se oscurece y una tarjeta señala cada
+  parte (crear, cargar, secciones, preguntas, vista previa, deshacer,
+  descargar) y explica para qué sirve. Se puede saltar en cualquier momento
+  (también con Escape) y volver a ver con «Ver recorrido». Se maneja con
+  teclado y respeta la opción de reducir animaciones.
 - Diseño pulido, en la misma paleta blanco y negro: logotipo con la «R»,
   barra superior fija, fondo gris muy claro en «Mis formularios» con tarjetas
   blancas que se elevan al pasar el mouse, sombras suaves en tarjetas y

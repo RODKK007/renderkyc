@@ -314,3 +314,50 @@ describe("ListaFormularios: crear un formulario", () => {
     }
   });
 });
+
+describe("ListaFormularios: recorrido guiado", () => {
+  it("la primera vez arranca solo y, al saltarlo, no vuelve a salir", async () => {
+    const { unmount } = render(
+      <ListaFormularios almacen={crearAlmacenNavegador()} recorridoInicial />,
+    );
+    const ventana = await screen.findByRole("dialog", {
+      name: "Te damos la bienvenida a RenderKYC",
+    });
+    expect(ventana).toHaveTextContent("Paso 1 de");
+    await userEvent.click(within(ventana).getByRole("button", { name: "Saltar recorrido" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    unmount();
+
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} recorridoInicial />);
+    await screen.findByText("Todavía no tienes formularios");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("se puede volver a ver con «Ver recorrido»", async () => {
+    const almacen = crearAlmacenNavegador();
+    await almacen.guardar(crearFormularioJuridica());
+    render(<ListaFormularios almacen={almacen} />);
+    await screen.findByRole("heading", { name: "KYC persona jurídica" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Ver recorrido" }));
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(
+      screen.getByRole("button", { name: "Crear nuevo formulario" }),
+    ).toHaveAttribute("data-recorrido-activo");
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByRole("dialog", { name: "Tus formularios" })).toBeInTheDocument();
+  });
+
+  it("sin formularios guardados no muestra el paso de las tarjetas", async () => {
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} />);
+    await screen.findByText("Todavía no tienes formularios");
+    await userEvent.click(screen.getByRole("button", { name: "Ver recorrido" }));
+    for (let i = 0; i < 6 && screen.queryByRole("button", { name: "Siguiente" }); i++) {
+      expect(screen.queryByRole("dialog", { name: "Tus formularios" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    }
+    expect(screen.queryByRole("dialog", { name: "Tus formularios" })).toBeNull();
+  });
+});

@@ -21,5 +21,5 @@ export default function PaginaEditor({ params }: Props) {
 
 async function Editor({ params }: Props) {
   const { id } = await params;
-  return <EditorFormulario id={id} />;
+  return <EditorFormulario id={id} recorridoInicial />;
 }

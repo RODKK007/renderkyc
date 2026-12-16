@@ -4,6 +4,12 @@ Hitos del proyecto, del más reciente al más antiguo. Cada hito tiene un tag
 de git (punto de regreso seguro) y su PR en GitHub. El detalle está en los
 commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
+## Sin publicar
+
+- El ícono de la pestaña (favicon) es el logotipo de RenderKYC: el cuadrado
+  negro con la «R» blanca, también como ícono para la pantalla de inicio del
+  celular (issue #44).
+
 ## v1.0-entrega — 16 dic 2026 (PR #21 y #23 a #27)
 
 - Recorrido guiado dentro de la app: la primera vez que se entra a «Mis

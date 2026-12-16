@@ -11,6 +11,10 @@ export interface DialogoProps {
   children: ReactNode;
   /** Ancho máximo (clase de Tailwind). */
   ancho?: string;
+  /** "alertdialog" para advertencias que piden confirmar algo. */
+  rol?: "dialog" | "alertdialog";
+  /** Id del texto que describe la ventana (si no hay subtítulo). */
+  idDescripcion?: string;
 }
 
 const ENFOCABLES = "input, select, textarea, button, [href], [tabindex]:not([tabindex='-1'])";
@@ -25,7 +29,15 @@ export function Dialogo(props: DialogoProps) {
   return <DialogoAbierto {...props} />;
 }
 
-function DialogoAbierto({ titulo, subtitulo, alCerrar, children, ancho = "max-w-xl" }: DialogoProps) {
+function DialogoAbierto({
+  titulo,
+  subtitulo,
+  alCerrar,
+  children,
+  ancho = "max-w-xl",
+  rol,
+  idDescripcion,
+}: DialogoProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -36,7 +48,7 @@ function DialogoAbierto({ titulo, subtitulo, alCerrar, children, ancho = "max-w-
     // Primer campo del contenido (no el botón de cerrar del encabezado).
     const cuerpo = dialogo.querySelector<HTMLElement>("[data-cuerpo]");
     const primero =
-      cuerpo?.querySelector<HTMLElement>("[autofocus]") ??
+      cuerpo?.querySelector<HTMLElement>("[autofocus], [data-autofocus]") ??
       cuerpo?.querySelector<HTMLElement>(ENFOCABLES) ??
       dialogo.querySelector<HTMLElement>(ENFOCABLES);
     primero?.focus();
@@ -49,8 +61,9 @@ function DialogoAbierto({ titulo, subtitulo, alCerrar, children, ancho = "max-w-
   return (
     <dialog
       ref={ref}
+      role={rol === "alertdialog" ? "alertdialog" : undefined}
       aria-labelledby={`${id}-titulo`}
-      aria-describedby={subtitulo ? `${id}-sub` : undefined}
+      aria-describedby={subtitulo ? `${id}-sub` : idDescripcion}
       onCancel={(e) => {
         e.preventDefault();
         alCerrar();

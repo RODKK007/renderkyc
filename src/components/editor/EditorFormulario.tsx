@@ -26,6 +26,7 @@ import { VistaPrevia } from "@/components/preview/VistaPrevia";
 import {
   Button,
   Dialogo,
+  DialogoConfirmar,
   IconoDeshacer,
   IconoDescarga,
   IconoLapiz,
@@ -37,10 +38,10 @@ import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { generarId } from "@/lib/id";
 import { almacenApp } from "@/lib/almacen/app";
 import type { AlmacenFormularios } from "@/lib/almacen/formularios";
-import { origenesPosibles } from "@/lib/template/condiciones";
+import { dependientesFueraDeSeccion, origenesPosibles } from "@/lib/template/condiciones";
 import { ETIQUETAS_PERSONA } from "@/lib/template/etiquetas";
 import * as op from "@/lib/template/operaciones";
-import type { Formulario, Pregunta } from "@/lib/template/schema";
+import type { Formulario, Pregunta, Seccion } from "@/lib/template/schema";
 import { CampoNombre } from "./CampoNombre";
 import {
   anuncios,
@@ -90,6 +91,7 @@ export function EditorFormulario({
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [anchoPanel, setAnchoPanel] = useState(ANCHO_PANEL.inicial);
   const [descargando, setDescargando] = useState(false);
+  const [seccionPorEliminar, setSeccionPorEliminar] = useState<Seccion | null>(null);
   /** Secciones creadas en esta sesión del editor: empiezan desplegadas. */
   const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
 
@@ -97,7 +99,14 @@ export function EditorFormulario({
   // Se da una lista: el primero que exista y no esté deshabilitado (p. ej. si
   // «Subir» quedó deshabilitado porque el elemento ya es el primero).
   const focoPendiente = useRef<string[] | null>(null);
+  // Con la ventana de un aviso abierta, el foco que se pidió se guarda para
+  // cuando se cierre (si no, se iría detrás de la ventana).
+  const volverTrasAviso = useRef<string[] | null>(null);
   useEffect(() => {
+    if (focoPendiente.current && estado.aviso) {
+      volverTrasAviso.current = focoPendiente.current;
+      focoPendiente.current = null;
+    }
     if (focoPendiente.current) {
       const destino = focoPendiente.current
         .map((id) => document.getElementById(id))
@@ -106,15 +115,6 @@ export function EditorFormulario({
       focoPendiente.current = null;
     }
   });
-
-  // Cada aviso nuevo recibe el foco (así se ve aunque se esté más abajo en la
-  // página); al cerrarlo, el foco vuelve a donde estaba.
-  const volverTrasAviso = useRef<string | null>(null);
-  useEffect(() => {
-    if (estado.avisoId === 0) return;
-    volverTrasAviso.current = document.activeElement?.id || null;
-    document.getElementById(ID_AVISO)?.focus();
-  }, [estado.avisoId]);
 
   // Cargar el formulario.
   useEffect(() => {
@@ -172,7 +172,12 @@ export function EditorFormulario({
   // Atajos de teclado: Ctrl+Z deshace; Ctrl+Y o Ctrl+Mayús+Z rehace (Cmd en
   // Mac). No se usan mientras se escribe en un campo (ahí deshacen el texto)
   // ni con una ventana abierta.
-  const hayVentana = Boolean(edicion) || descargando || renombrando !== null;
+  const hayVentana =
+    Boolean(edicion) ||
+    descargando ||
+    renombrando !== null ||
+    seccionPorEliminar !== null ||
+    Boolean(estado.aviso);
   useEffect(() => {
     if (hayVentana) return;
     const alTeclear = (e: KeyboardEvent) => {
@@ -209,6 +214,22 @@ export function EditorFormulario({
       ? [idBoton("subir", id), idBoton("bajar", id)]
       : [idBoton("bajar", id), idBoton("subir", id)];
 
+  const cerrarAviso = () => {
+    dispatch({ tipo: "cerrar_aviso" });
+    // Si la acción pidió llevar el foco a algún lugar, va ahí; si no, la
+    // ventana lo devuelve a donde estaba.
+    if (volverTrasAviso.current) enfocar(...volverTrasAviso.current);
+    volverTrasAviso.current = null;
+  };
+
+  const eliminarSeccionYa = (seccion: Seccion) => {
+    cambiar(
+      (f) => op.eliminarSeccion(f, seccion.id),
+      `Se eliminó la sección «${seccion.titulo}».`,
+    );
+    enfocar("btn-agregar-seccion");
+  };
+
   const acciones: AccionesSeccion = {
     empezarRenombrar: (seccionId) => {
       setEdicion(null);
@@ -227,22 +248,8 @@ export function EditorFormulario({
     eliminarSeccion: (seccion) => {
       // Solo se pregunta si se pierden preguntas; una sección vacía se borra
       // directo. En los dos casos se puede deshacer.
-      const n = seccion.preguntas.length;
-      if (
-        n > 0 &&
-        !window.confirm(
-          `¿Eliminar la sección «${seccion.titulo}» ${
-            n === 1 ? "y su pregunta" : `y sus ${n} preguntas`
-          }? Si te equivocas, puedes usar «Deshacer».`,
-        )
-      ) {
-        return;
-      }
-      cambiar(
-        (f) => op.eliminarSeccion(f, seccion.id),
-        `Se eliminó la sección «${seccion.titulo}».`,
-      );
-      enfocar("btn-agregar-seccion");
+      if (seccion.preguntas.length > 0) setSeccionPorEliminar(seccion);
+      else eliminarSeccionYa(seccion);
     },
     ocultarSeccion: (seccion) => {
       // Si otras preguntas dependen de esta sección, el aviso lo explica.
@@ -489,46 +496,6 @@ export function EditorFormulario({
             </div>
           )}
         </div>
-        {estado.aviso && (
-          <div className="px-6 pb-4">
-            <div
-              id={ID_AVISO}
-              role="alert"
-              tabIndex={-1}
-              className={
-                "flex flex-wrap items-center justify-between gap-3 rounded-lg border " +
-                "border-peligro bg-peligro-claro p-4 " +
-                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-foco"
-              }
-            >
-              <p className="text-base font-medium text-texto">{estado.aviso}</p>
-              <div className="flex flex-wrap gap-3">
-                {estado.ultimoCambio && (
-                  <Button
-                    variante="secundario"
-                    aria-label="Deshacer la eliminación"
-                    onClick={() => {
-                      deshacer();
-                      enfocar("btn-deshacer", "btn-rehacer");
-                    }}
-                  >
-                    <IconoDeshacer />
-                    Deshacer
-                  </Button>
-                )}
-                <Button
-                  variante="secundario"
-                  onClick={() => {
-                    dispatch({ tipo: "cerrar_aviso" });
-                    enfocar(volverTrasAviso.current ?? "btn-agregar-seccion");
-                  }}
-                >
-                  Entendido
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
       </header>
 
       <div
@@ -605,6 +572,54 @@ export function EditorFormulario({
       />
 
       <Dialogo
+        key={estado.avisoId}
+        abierto={Boolean(estado.aviso)}
+        titulo={estado.avisoDeshacible ? "Revisa este cambio" : "No se puede hacer este cambio"}
+        rol="alertdialog"
+        idDescripcion={ID_AVISO}
+        ancho="max-w-lg"
+        alCerrar={cerrarAviso}
+      >
+        <p id={ID_AVISO} className="text-base text-texto">
+          {estado.aviso}
+        </p>
+        <div className="mt-8 flex flex-wrap justify-end gap-3">
+          {estado.avisoDeshacible && (
+            <Button
+              variante="secundario"
+              aria-label="Deshacer este cambio"
+              onClick={() => {
+                volverTrasAviso.current = null;
+                deshacer();
+                enfocar("btn-deshacer", "btn-rehacer");
+              }}
+            >
+              <IconoDeshacer />
+              Deshacer
+            </Button>
+          )}
+          <Button data-autofocus onClick={cerrarAviso}>
+            Entendido
+          </Button>
+        </div>
+      </Dialogo>
+
+      <DialogoConfirmar
+        abierto={seccionPorEliminar !== null}
+        titulo={`¿Eliminar la sección «${seccionPorEliminar?.titulo ?? ""}»?`}
+        textoConfirmar="Eliminar sección"
+        alConfirmar={() => {
+          if (seccionPorEliminar) eliminarSeccionYa(seccionPorEliminar);
+          setSeccionPorEliminar(null);
+        }}
+        alCancelar={() => setSeccionPorEliminar(null)}
+      >
+        {seccionPorEliminar && (
+          <TextoEliminarSeccion formulario={formulario} seccion={seccionPorEliminar} />
+        )}
+      </DialogoConfirmar>
+
+      <Dialogo
         abierto={Boolean(seccionEdicion)}
         titulo={
           edicion?.tipo === "editar" ? "Editar pregunta" : "Nueva pregunta"
@@ -638,5 +653,38 @@ export function EditorFormulario({
         )}
       </Dialogo>
     </div>
+  );
+}
+
+/** Qué se pierde al eliminar una sección, para la ventana de confirmación. */
+function TextoEliminarSeccion({
+  formulario,
+  seccion,
+}: {
+  formulario: Formulario;
+  seccion: Seccion;
+}) {
+  const n = seccion.preguntas.length;
+  const dependientes = dependientesFueraDeSeccion(formulario, seccion.id);
+  const lista = dependientes.map((p) => `«${p.texto}»`).join(", ");
+  return (
+    <>
+      <p>
+        {n === 1
+          ? "También se eliminará su pregunta."
+          : `También se eliminarán sus ${n} preguntas.`}
+      </p>
+      {dependientes.length > 0 && (
+        <p>
+          {dependientes.length === 1
+            ? `Esta pregunta de otra sección depende de ella y pasará a mostrarse siempre: ${lista}.`
+            : `Estas preguntas de otras secciones dependen de ella y pasarán a mostrarse siempre: ${lista}.`}
+        </p>
+      )}
+      <p className="text-texto-suave">
+        Si te equivocas, puedes recuperarla con «Deshacer». Si solo quieres
+        que no salga en el formulario, puedes ocultarla en vez de eliminarla.
+      </p>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   Button,
+  DialogoConfirmar,
   IconoDescarga,
   IconoLapiz,
   IconoMas,
@@ -21,6 +22,8 @@ import { haceCuanto } from "@/lib/tiempo";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { DialogoCrear } from "./DialogoCrear";
 
+const ID_CREAR = "btn-crear-formulario";
+
 const accion =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-base text-texto " +
   "hover:bg-gris-claro " +
@@ -35,7 +38,15 @@ export function ListaFormularios({
   const [formularios, setFormularios] = useState<Formulario[] | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
   const [error, setError] = useState<string>();
+  const [porEliminar, setPorEliminar] = useState<Formulario | null>(null);
+  const [eliminando, setEliminando] = useState(false);
+  const [enfocarCrear, setEnfocarCrear] = useState(0);
   const refArchivo = useRef<HTMLInputElement>(null);
+
+  // Tras eliminar, la tarjeta ya no existe: el foco pasa a «Crear nuevo formulario».
+  useEffect(() => {
+    if (enfocarCrear > 0) document.getElementById(ID_CREAR)?.focus();
+  }, [enfocarCrear]);
 
   useEffect(() => {
     let vigente = true;
@@ -84,19 +95,20 @@ export function ListaFormularios({
     }
   }
 
-  async function eliminar(f: Formulario) {
-    if (
-      !window.confirm(
-        `¿Eliminar el formulario «${f.titulo}»? No se puede deshacer.`,
-      )
-    )
-      return;
+  async function confirmarEliminacion() {
+    if (!porEliminar) return;
     setError(undefined);
+    setEliminando(true);
     try {
-      await almacen.eliminar(f.id);
+      await almacen.eliminar(porEliminar.id);
       setFormularios(await almacen.listar());
+      setPorEliminar(null);
+      setEnfocarCrear((n) => n + 1);
     } catch {
+      setPorEliminar(null);
       setError("No se pudo eliminar el formulario. Inténtalo de nuevo.");
+    } finally {
+      setEliminando(false);
     }
   }
 
@@ -129,7 +141,7 @@ export function ListaFormularios({
             className="sr-only"
             onChange={cargarPlantilla}
           />
-          <Button onClick={() => setEligiendo(true)}>
+          <Button id={ID_CREAR} onClick={() => setEligiendo(true)}>
             <IconoMas />
             Crear nuevo formulario
           </Button>
@@ -163,7 +175,10 @@ export function ListaFormularios({
             <TarjetaFormulario
               key={f.id}
               formulario={f}
-              alEliminar={() => eliminar(f)}
+              alEliminar={() => {
+                setError(undefined);
+                setPorEliminar(f);
+              }}
             />
           ))}
         </ul>
@@ -176,6 +191,25 @@ export function ListaFormularios({
         alCrear={abrirCreado}
         alGuardarTarde={actualizarLista}
       />
+
+      <DialogoConfirmar
+        abierto={porEliminar !== null}
+        titulo={`¿Eliminar el formulario «${porEliminar?.titulo ?? ""}»?`}
+        textoConfirmar="Eliminar formulario"
+        textoOcupado="Eliminando…"
+        ocupado={eliminando}
+        alConfirmar={confirmarEliminacion}
+        alCancelar={() => setPorEliminar(null)}
+      >
+        <p>
+          Se borrará de tu cuenta con todas sus secciones y preguntas. Esto no
+          se puede deshacer.
+        </p>
+        <p className="text-texto-suave">
+          Si quieres guardar una copia, cancela, usa «Descargar» y elige
+          «Copia de la plantilla».
+        </p>
+      </DialogoConfirmar>
     </div>
   );
 }

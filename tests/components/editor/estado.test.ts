@@ -72,5 +72,15 @@ describe("deshacer y rehacer en el editor", () => {
     e = reducirEditor(e, { tipo: "cambiar", cambio: (x) => ({ formulario: x, aviso: "No se puede mover." }) });
     expect(e.aviso).toBe("No se puede mover.");
     expect(e.ultimoCambio).toBeUndefined();
+    expect(e.avisoDeshacible).toBe(false);
+  });
+
+  it("un aviso de un cambio que sí se hizo se puede deshacer", () => {
+    const e = reducirEditor(cargado(), {
+      tipo: "cambiar",
+      cambio: (x) => ({ formulario: op.renombrarFormulario(x, "Otro"), aviso: "Ojo." }),
+    });
+    expect(e.aviso).toBe("Ojo.");
+    expect(e.avisoDeshacible).toBe(true);
   });
 });

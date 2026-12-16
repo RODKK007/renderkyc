@@ -115,8 +115,8 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 ## Cómo usar el editor
 
 1. Inicia sesión y, en **Mis formularios**, toca **Crear nuevo formulario**.
-   Primero eliges cómo empezar: con la plantilla de persona natural, con la
-   de persona jurídica o con un formulario en blanco. Justo después escribes
+   Primero eliges cómo empezar: con un formulario en blanco, con la
+   plantilla de persona natural o con la de persona jurídica. Justo después escribes
    el nombre del formulario. Todo se puede cambiar después.
 2. En el editor, a la izquierda están las secciones. Toca el título de una
    sección para desplegar sus preguntas. Con los iconos puedes cambiar su

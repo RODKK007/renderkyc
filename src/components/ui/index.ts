@@ -8,4 +8,5 @@ export { Interruptor, type InterruptorProps } from "./Interruptor";
 export { Insignia, type InsigniaProps } from "./Insignia";
 export { OpcionTarjeta, type OpcionTarjetaProps } from "./OpcionTarjeta";
 export { Dialogo, type DialogoProps } from "./Dialogo";
+export { DialogoConfirmar, type DialogoConfirmarProps } from "./DialogoConfirmar";
 export * from "./iconos";

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BarraSuperior, InicialUsuario } from "@/components/BarraSuperior";
+import { BarraSuperior, BotonCerrarSesion, InicialUsuario } from "@/components/BarraSuperior";
 import { ListaFormularios } from "@/components/formularios/ListaFormularios";
-import { Button } from "@/components/ui";
 import { cerrarSesion } from "@/lib/auth/acciones";
 import { RUTA_LOGIN } from "@/lib/auth/rutas";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -18,10 +17,8 @@ export default function PaginaFormularios() {
         <Suspense fallback={<span className="text-base text-texto-suave">Cargando…</span>}>
           <UsuarioActual />
         </Suspense>
-        <form action={cerrarSesion}>
-          <Button type="submit" variante="secundario">
-            Cerrar sesión
-          </Button>
+        <form action={cerrarSesion} className="shrink-0">
+          <BotonCerrarSesion />
         </form>
       </BarraSuperior>
       <main className="flex flex-1 flex-col bg-fondo-vista">

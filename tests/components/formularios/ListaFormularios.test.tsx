@@ -333,6 +333,19 @@ describe("ListaFormularios: recorrido guiado", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("si se sale de la página con el recorrido abierto, no vuelve a salir solo", async () => {
+    const { unmount } = render(
+      <ListaFormularios almacen={crearAlmacenNavegador()} recorridoInicial />,
+    );
+    await screen.findByRole("dialog", { name: "Te damos la bienvenida a RenderKYC" });
+    // Recargar, cerrar la pestaña o irse a otra página, sin tocar «Saltar».
+    unmount();
+
+    render(<ListaFormularios almacen={crearAlmacenNavegador()} recorridoInicial />);
+    await screen.findByText("Todavía no tienes formularios");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("se puede volver a ver con «Ver recorrido»", async () => {
     const almacen = crearAlmacenNavegador();
     await almacen.guardar(crearFormularioJuridica());

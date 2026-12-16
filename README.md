@@ -12,6 +12,8 @@ editor visual, y se exporta a HTML y a PDF rellenable.
 > Especificación en [`docs/specs/`](docs/specs/) e historial en
 > [`CHANGELOG.md`](CHANGELOG.md).
 
+**Versión publicada:** <https://renderkyc.vercel.app>
+
 ## Tecnologías
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Vitest ·
@@ -82,7 +84,8 @@ npm run dev                  # http://localhost:3000
    Define también `NEXT_PUBLIC_SITE_URL` (la URL pública del sitio): con ella
    se arma el enlace del correo de confirmación.
 3. En **Authentication → URL Configuration**:
-   - *Site URL*: `http://localhost:3000` (en producción, la URL de Vercel).
+   - *Site URL*: `http://localhost:3000` (en producción, la URL de Vercel:
+     `https://renderkyc.vercel.app`).
    - *Redirect URLs*: solo `http://localhost:3000/auth/confirm` y la de
      producción. No uses comodines como `*`: el enlace del correo de
      confirmación solo debe poder llevar a tus propios dominios.

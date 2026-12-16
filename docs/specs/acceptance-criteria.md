@@ -117,7 +117,7 @@ del diff (ver «Definición de tarea terminada» en el `CLAUDE.md`).
 - [x] El correo de «Crear cuenta» muestra su error junto al campo y lo
       quita al corregirlo. (P, N)
 
-## 8. Diseño y recorrido guiado (PR #26 y #27)
+## 8. Diseño y recorrido guiado (PR #26, #27, #37 y #41)
 
 - [x] Diseño pulido en la misma paleta blanco y negro: logotipo, barra
       superior fija, tarjetas y ventanas con sombras suaves. (N)
@@ -129,3 +129,10 @@ del diff (ver «Definición de tarea terminada» en el `CLAUDE.md`).
 - [x] Se salta los pasos cuyo elemento no está en la página, se maneja con
       el teclado, devuelve el foco al botón que lo abrió y respeta «reducir
       animaciones». (P)
+- [x] En el celular, la tarjeta del recorrido no tapa la parte que señala.
+      (P, N)
+- [x] El recorrido sale solo una vez, aunque se recargue o se salga de la
+      página sin saltarlo. (P, N)
+- [x] En el celular, «Cerrar sesión» es un botón compacto con icono, de
+      44 px de alto y con nombre accesible; en pantallas anchas muestra el
+      texto. (P, N)

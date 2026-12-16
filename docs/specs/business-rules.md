@@ -107,8 +107,9 @@ mensajes que ve el usuario están en español simple.
 ## Recorrido guiado
 
 - La primera vez que se entra a «Mis formularios» y al editor se muestra un
-  recorrido que señala cada parte de la pantalla. Que ya se vio se recuerda
-  en ese navegador.
+  recorrido que señala cada parte de la pantalla. Se da por visto en cuanto
+  sale solo, aunque no se cierre con «Saltar», y eso se recuerda en ese
+  navegador: no vuelve a salir solo al recargar ni al volver a entrar.
 - Se puede saltar en cualquier paso y repetir con «Ver recorrido». Los
   pasos están en `src/lib/recorrido/pasos.ts`; un paso cuyo elemento no está
   en la página se salta.

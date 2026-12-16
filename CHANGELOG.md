@@ -4,6 +4,21 @@ Hitos del proyecto, del más reciente al más antiguo. Cada hito tiene un tag
 de git (punto de regreso seguro) y su PR en GitHub. El detalle está en los
 commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
+## Después de v1.0-entrega — 16 dic 2026 (PR #35 a #41)
+
+- El recorrido guiado sale solo la primera vez: se da por visto en cuanto
+  aparece, aunque se recargue o se salga de la página sin saltarlo, y se
+  puede volver a ver con «Ver recorrido». En el celular, «Cerrar sesión» es
+  un botón compacto con icono al lado de la inicial (44 px de alto, con
+  nombre accesible); en pantallas anchas muestra el texto. El correo se
+  recorta con «…» si no cabe (PR #41).
+- Arquitectura original y final en `docs/specs/architecture.md`, con una
+  tabla de qué cambió y por qué, y pruebas automáticas en GitHub Actions:
+  cada PR y cada cambio en `main` corre ESLint y Vitest (PR #39).
+- En el celular, la tarjeta del recorrido guiado ya no tapa la parte de la
+  pantalla que señala (PR #37).
+- Dirección pública de Vercel en el README (PR #35).
+
 ## v1.0-entrega — 16 dic 2026 (PR #21 y #23 a #27)
 
 - Recorrido guiado dentro de la app: la primera vez que se entra a «Mis

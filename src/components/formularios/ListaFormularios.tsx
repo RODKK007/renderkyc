@@ -21,6 +21,10 @@ import type { Formulario } from "@/lib/template/schema";
 import { haceCuanto } from "@/lib/tiempo";
 import { DialogoDescarga } from "@/components/exportar/DialogoDescarga";
 import { DialogoCrear } from "./DialogoCrear";
+import { BotonRecorrido } from "@/components/recorrido/BotonRecorrido";
+import { RecorridoGuiado } from "@/components/recorrido/RecorridoGuiado";
+import { useRecorrido } from "@/components/recorrido/usarRecorrido";
+import { PASOS_FORMULARIOS } from "@/lib/recorrido/pasos";
 
 const ID_CREAR = "btn-crear-formulario";
 
@@ -31,8 +35,11 @@ const accion =
 
 export function ListaFormularios({
   almacen = almacenApp(),
+  recorridoInicial = false,
 }: {
   almacen?: AlmacenFormularios;
+  /** Mostrar el recorrido guiado solo, la primera vez que se entra. */
+  recorridoInicial?: boolean;
 }) {
   const router = useRouter();
   const [formularios, setFormularios] = useState<Formulario[] | null>(null);
@@ -42,6 +49,10 @@ export function ListaFormularios({
   const [eliminando, setEliminando] = useState(false);
   const [enfocarCrear, setEnfocarCrear] = useState(0);
   const refArchivo = useRef<HTMLInputElement>(null);
+  const recorrido = useRecorrido("formularios", {
+    automatico: recorridoInicial,
+    listo: formularios !== null,
+  });
 
   // Tras eliminar, la tarjeta ya no existe: el foco pasa a «Crear nuevo formulario».
   useEffect(() => {
@@ -128,7 +139,12 @@ export function ListaFormularios({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button variante="secundario" onClick={() => refArchivo.current?.click()}>
+          <BotonRecorrido onClick={recorrido.iniciar} />
+          <Button
+            variante="secundario"
+            data-recorrido="cargar"
+            onClick={() => refArchivo.current?.click()}
+          >
             Cargar plantilla
           </Button>
           {/* El botón de arriba abre este selector de archivos. */}
@@ -141,7 +157,7 @@ export function ListaFormularios({
             className="sr-only"
             onChange={cargarPlantilla}
           />
-          <Button id={ID_CREAR} onClick={() => setEligiendo(true)}>
+          <Button id={ID_CREAR} data-recorrido="crear" onClick={() => setEligiendo(true)}>
             <IconoMas />
             Crear nuevo formulario
           </Button>
@@ -171,10 +187,11 @@ export function ListaFormularios({
           aria-label="Formularios guardados"
           className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {formularios.map((f) => (
+          {formularios.map((f, i) => (
             <TarjetaFormulario
               key={f.id}
               formulario={f}
+              primera={i === 0}
               alEliminar={() => {
                 setError(undefined);
                 setPorEliminar(f);
@@ -191,6 +208,14 @@ export function ListaFormularios({
         alCrear={abrirCreado}
         alGuardarTarde={actualizarLista}
       />
+
+      {recorrido.abierto && (
+        <RecorridoGuiado
+          titulo="Recorrido por tus formularios"
+          pasos={PASOS_FORMULARIOS}
+          alCerrar={recorrido.cerrar}
+        />
+      )}
 
       <DialogoConfirmar
         abierto={porEliminar !== null}
@@ -216,14 +241,19 @@ export function ListaFormularios({
 
 function TarjetaFormulario({
   formulario: f,
+  primera,
   alEliminar,
 }: {
   formulario: Formulario;
+  /** La primera tarjeta es la que señala el recorrido guiado. */
+  primera: boolean;
   alEliminar: () => void;
 }) {
   const [descargando, setDescargando] = useState(false);
   return (
-    <li className="flex flex-col rounded-xl border border-borde-medio bg-superficie p-6 shadow-xs transition-shadow hover:shadow-md">
+    <li
+      data-recorrido={primera ? "tarjeta" : undefined}
+      className="flex flex-col rounded-xl border border-borde-medio bg-superficie p-6 shadow-xs transition-shadow hover:shadow-md">
       <div className="flex flex-col items-start gap-2 border-b border-borde-suave pb-4">
         <Insignia>{ETIQUETAS_PERSONA[f.tipoPersona]}</Insignia>
         <h2 className="text-xl font-semibold tracking-tight break-words text-texto">{f.titulo}</h2>

@@ -114,6 +114,10 @@ carpeta: ambos usan `.next` y el servidor se rompe.
 
 ## Cómo usar el editor
 
+La primera vez que entras a **Mis formularios** y al editor, un recorrido
+guiado señala cada parte de la pantalla y explica para qué sirve. Puedes
+saltarlo cuando quieras y volver a verlo con **Ver recorrido**.
+
 1. Inicia sesión y, en **Mis formularios**, toca **Crear nuevo formulario**.
    Primero eliges cómo empezar: con un formulario en blanco, con la
    plantilla de persona natural o con la de persona jurídica. Justo después escribes

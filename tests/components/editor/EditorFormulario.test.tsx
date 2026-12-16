@@ -427,3 +427,35 @@ describe("EditorFormulario: deshacer junto al aviso", () => {
     expect(screen.getByRole("button", { name: "Rehacer" })).toHaveFocus();
   });
 });
+
+describe("EditorFormulario: recorrido guiado", () => {
+  it("la primera vez arranca solo cuando el formulario ya cargó", async () => {
+    const almacen = crearAlmacenNavegador();
+    await almacen.guardar(fixture());
+    render(<EditorFormulario id="f1" almacen={almacen} recorridoInicial />);
+    const ventana = await screen.findByRole("dialog", { name: "Así funciona el editor" });
+    await userEvent.click(within(ventana).getByRole("button", { name: "Saltar recorrido" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("«Ver recorrido» recorre las partes del editor y vuelve al botón", async () => {
+    await abrir();
+    const boton = screen.getByRole("button", { name: "Ver recorrido" });
+    await userEvent.click(boton);
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByRole("dialog", { name: "Nombre y guardado" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(screen.getByRole("dialog", { name: "Secciones" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(boton).toHaveFocus();
+  });
+
+  it("con el recorrido abierto, Ctrl+Z no cambia el formulario", async () => {
+    const { editor } = await abrir();
+    await userEvent.click(within(editor()).getByRole("button", { name: "Eliminar «Nombre»" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ver recorrido" }));
+    await userEvent.keyboard("{Control>}z{/Control}");
+    expect(within(editor()).queryByText("Nombre")).toBeNull();
+  });
+});

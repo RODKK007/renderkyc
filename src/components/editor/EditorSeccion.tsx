@@ -101,7 +101,10 @@ export function EditorSeccion({
           : "")
       }
     >
-      <div className="group flex items-center gap-1 py-2 pr-2 pl-1">
+      <div
+        data-recorrido={indice === 0 ? "seccion" : undefined}
+        className="group flex items-center gap-1 py-2 pr-2 pl-1"
+      >
         <Asa
           id={idBoton("mover", seccion.id)}
           etiqueta={`Mover sección ${nombre}`}
@@ -238,6 +241,7 @@ export function EditorSeccion({
             )}
             <BotonAgregar
               id={idBoton("agregar", seccion.id)}
+              data-recorrido={indice === 0 ? "agregar-pregunta" : undefined}
               aria-label={`Agregar pregunta a ${nombre}`}
               onClick={() => acciones.abrirNueva(seccion.id)}
             >

@@ -6,6 +6,11 @@ commits (`[IA]` = hecho por un agente, `[Laurin]` = hecho a mano).
 
 ## Sin publicar
 
+- Diseño pulido, en la misma paleta blanco y negro: logotipo con la «R»,
+  barra superior fija, fondo gris muy claro en «Mis formularios» con tarjetas
+  blancas que se elevan al pasar el mouse, sombras suaves en tarjetas y
+  ventanas, títulos más compactos y botones y campos que responden al
+  pasar el mouse o presionar.
 - Las advertencias antes de eliminar (un formulario o una sección con
   preguntas) salen en una ventana propia de la app, con textos más claros:
   qué se pierde, qué preguntas de otras secciones se ven afectadas y si se

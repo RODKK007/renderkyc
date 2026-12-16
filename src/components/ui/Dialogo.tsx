@@ -83,7 +83,7 @@ function DialogoAbierto({
     >
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 id={`${id}-titulo`} className="text-2xl font-semibold text-texto">
+          <h2 id={`${id}-titulo`} className="text-2xl font-semibold tracking-tight text-texto">
             {titulo}
           </h2>
           {subtitulo && (

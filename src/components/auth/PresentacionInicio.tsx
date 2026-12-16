@@ -9,7 +9,7 @@ export function PresentacionInicio() {
   return (
     <section className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
-        <h1 className="text-4xl leading-tight font-bold text-texto sm:text-5xl">
+        <h1 className="text-4xl leading-tight font-bold tracking-tight text-texto sm:text-5xl">
           Crea formularios KYC sin escribir código
         </h1>
         <p className="max-w-xl text-lg text-texto-suave">
@@ -23,7 +23,7 @@ export function PresentacionInicio() {
           <li key={p.titulo} className="flex gap-4">
             <span
               aria-hidden="true"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full border border-borde-medio text-base font-medium text-texto"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primario text-base font-semibold text-white"
             >
               {i + 1}
             </span>

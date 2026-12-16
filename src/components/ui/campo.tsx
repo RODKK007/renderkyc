@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 export function clasesCampo(conError: boolean) {
   return (
     "min-h-11 rounded-lg border bg-superficie px-3.5 py-2 text-base text-texto " +
-    "placeholder:text-texto-suave " +
+    "placeholder:text-texto-suave transition-colors " +
     "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-foco " +
-    (conError ? "border-peligro" : "border-borde")
+    (conError ? "border-peligro" : "border-borde hover:border-texto-suave")
   );
 }
 

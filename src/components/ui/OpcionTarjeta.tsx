@@ -16,7 +16,7 @@ export function OpcionTarjeta({ label, id, className = "", ...props }: OpcionTar
       className={
         "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-borde-suave " +
         "bg-superficie px-4 py-2 text-base text-texto transition-colors hover:border-borde " +
-        "has-checked:border-primario has-checked:font-semibold " +
+        "has-checked:border-primario has-checked:bg-fondo-vista has-checked:font-semibold " +
         "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-foco " +
         className
       }

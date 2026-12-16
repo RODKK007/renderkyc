@@ -15,10 +15,10 @@ export function TarjetaAcceso({
     <section
       aria-labelledby={`${id}-t`}
       aria-describedby={subtitulo ? `${id}-s` : undefined}
-      className="w-full rounded-2xl border border-borde-medio bg-superficie p-6 sm:p-10"
+      className="w-full rounded-2xl border border-borde-medio bg-superficie p-6 shadow-sm sm:p-10"
     >
       <div className="mb-6 flex flex-col gap-1 text-center">
-        <h2 id={`${id}-t`} className="text-2xl font-semibold text-texto">
+        <h2 id={`${id}-t`} className="text-2xl font-semibold tracking-tight text-texto">
           {titulo}
         </h2>
         {subtitulo && (

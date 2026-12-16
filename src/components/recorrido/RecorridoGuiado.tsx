@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import type { PasoRecorrido } from "@/lib/recorrido/pasos";
-import { posicionarTarjeta, type Rect } from "@/lib/recorrido/posicion";
+import { planDesplazamiento, posicionarTarjeta, type Rect } from "@/lib/recorrido/posicion";
 
 export interface RecorridoGuiadoProps {
   /** Nombre corto del recorrido, sobre el título de cada paso. */
@@ -22,6 +22,70 @@ const SOMBRA_CON_ANILLO = `0 0 0 3px #ffffff, 0 0 0 6px #16181c, ${SOMBRA}`;
 
 const buscar = (destino: string) =>
   document.querySelector<HTMLElement>(`[data-recorrido="${CSS.escape(destino)}"]`);
+
+const esFija = (el: Element) => {
+  const { position } = getComputedStyle(el);
+  return position === "fixed" || position === "sticky";
+};
+
+/** ¿El elemento está dentro de una barra fija? Entonces desplazar no lo mueve. */
+function estaEnBarraFija(elemento: HTMLElement) {
+  for (let el: Element | null = elemento; el && el !== document.body; el = el.parentElement) {
+    if (esFija(el)) return true;
+  }
+  return false;
+}
+
+/** Alto de las barras fijas pegadas arriba (tapan lo que pasa por debajo). */
+function altoTapadoArriba() {
+  let alto = 0;
+  for (const barra of document.querySelectorAll("header")) {
+    if (!esFija(barra) || parseFloat(getComputedStyle(barra).top) !== 0) continue;
+    alto = Math.max(alto, barra.getBoundingClientRect().height);
+  }
+  return alto;
+}
+
+const conAire = (r: DOMRect): Rect => ({
+  top: r.top - AIRE,
+  left: r.left - AIRE,
+  width: r.width + 2 * AIRE,
+  height: r.height + 2 * AIRE,
+});
+
+/**
+ * Lleva el elemento a la vista dejando espacio para la tarjeta: en pantallas
+ * grandes lo centra; en el celular lo sube justo debajo de la barra superior
+ * para que la tarjeta quede debajo sin taparlo (ver planDesplazamiento).
+ */
+function llevarALaVista(elemento: HTMLElement, tarjeta: HTMLElement | null, suave: boolean) {
+  const r = elemento.getBoundingClientRect();
+  if (estaEnBarraFija(elemento) || !tarjeta || (r.width === 0 && r.height === 0)) {
+    elemento.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    return () => {};
+  }
+  const raiz = document.scrollingElement ?? document.documentElement;
+  const plan = planDesplazamiento(
+    conAire(r),
+    { ancho: tarjeta.offsetWidth, alto: tarjeta.offsetHeight },
+    { ancho: window.innerWidth, alto: window.innerHeight },
+    {
+      tapadoArriba: altoTapadoArriba(),
+      minDelta: -raiz.scrollTop,
+      maxDelta: raiz.scrollHeight - window.innerHeight - raiz.scrollTop,
+    },
+  );
+  // El margen de desplazamiento dice dónde debe quedar el elemento.
+  const { scrollMarginTop, scrollMarginBottom } = elemento.style;
+  if (plan.bloque === "start") elemento.style.scrollMarginTop = `${plan.margen + AIRE}px`;
+  if (plan.bloque === "end") elemento.style.scrollMarginBottom = `${plan.margen + AIRE}px`;
+  elemento.scrollIntoView?.({
+    block: plan.bloque,
+    inline: "nearest",
+    behavior: suave ? "smooth" : "auto",
+  });
+  return () => Object.assign(elemento.style, { scrollMarginTop, scrollMarginBottom });
+}
 
 /**
  * Recorrido guiado: oscurece la página, resalta un elemento por paso y
@@ -62,26 +126,16 @@ export function RecorridoGuiado({ titulo, pasos, alCerrar }: RecorridoGuiadoProp
     const elemento = paso?.destino ? buscar(paso.destino) : null;
     elemento?.setAttribute(ATRIBUTO_ACTIVO, "");
     const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    elemento?.scrollIntoView?.({
-      block: "center",
-      inline: "nearest",
-      behavior: reducido ? "auto" : "smooth",
-    });
+    const restaurar = elemento
+      ? llevarALaVista(elemento, refTarjeta.current, !reducido)
+      : () => {};
 
     const colocar = () => {
       const tarjeta = refTarjeta.current;
       const luz = refLuz.current;
       if (!tarjeta || !luz) return;
       const r = elemento?.getBoundingClientRect();
-      const rect: Rect | null =
-        r && (r.width > 0 || r.height > 0)
-          ? {
-              top: r.top - AIRE,
-              left: r.left - AIRE,
-              width: r.width + 2 * AIRE,
-              height: r.height + 2 * AIRE,
-            }
-          : null;
+      const rect: Rect | null = r && (r.width > 0 || r.height > 0) ? conAire(r) : null;
       const ventana = { ancho: window.innerWidth, alto: window.innerHeight };
       Object.assign(luz.style, {
         top: `${rect ? rect.top : ventana.alto / 2}px`,
@@ -125,6 +179,7 @@ export function RecorridoGuiado({ titulo, pasos, alCerrar }: RecorridoGuiadoProp
       window.removeEventListener("scroll", programar, true);
       window.removeEventListener("resize", programar);
       elemento?.removeAttribute(ATRIBUTO_ACTIVO);
+      restaurar();
     };
   }, [paso]);
 
@@ -163,7 +218,10 @@ export function RecorridoGuiado({ titulo, pasos, alCerrar }: RecorridoGuiadoProp
           style={{ top: 0, left: 0, visibility: "hidden" }}
           className={
             "fixed w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-borde-suave bg-superficie " +
-            "p-6 text-texto shadow-2xl motion-safe:transition-[top,left] motion-safe:duration-300"
+            "p-6 text-texto shadow-2xl motion-safe:transition-[top,left] motion-safe:duration-300 " +
+            // En pantallas chicas, más compacta para que quepa junto al elemento,
+            // y nunca más alta que la ventana.
+            "max-h-[calc(100dvh-2rem)] overflow-y-auto max-sm:p-4 [@media(max-height:30rem)]:p-4"
           }
         >
           <div aria-live="polite" className="flex flex-col gap-2">
@@ -173,7 +231,10 @@ export function RecorridoGuiado({ titulo, pasos, alCerrar }: RecorridoGuiadoProp
                 Paso {indice + 1} de {total}
               </span>
             </p>
-            <h2 id={`${id}-titulo`} className="text-xl font-semibold tracking-tight text-texto">
+            <h2
+              id={`${id}-titulo`}
+              className="text-xl font-semibold tracking-tight text-texto max-sm:text-lg"
+            >
               {paso.titulo}
             </h2>
             <p id={`${id}-texto`} className="text-base text-texto">
@@ -181,7 +242,7 @@ export function RecorridoGuiado({ titulo, pasos, alCerrar }: RecorridoGuiadoProp
             </p>
           </div>
 
-          <div aria-hidden="true" className="mt-5 flex gap-1.5">
+          <div aria-hidden="true" className="mt-5 flex gap-1.5 max-sm:mt-3">
             {visibles.map((p, j) => (
               <span
                 key={p.destino ?? p.titulo}
@@ -193,7 +254,7 @@ export function RecorridoGuiado({ titulo, pasos, alCerrar }: RecorridoGuiadoProp
             ))}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 max-sm:mt-4">
             {!ultimo && (
               <button
                 type="button"

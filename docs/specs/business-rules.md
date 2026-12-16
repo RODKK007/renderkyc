@@ -8,17 +8,26 @@ mensajes que ve el usuario están en español simple.
 
 - Tiene título (no vacío), tipo de persona (`natural` o `juridica`),
   secciones, y fechas de creación y de último cambio.
-- Se crea desde una plantilla base: **persona natural** (Datos personales,
-  Actividad económica, Perfil financiero, Persona expuesta políticamente,
-  Perfil del inversionista, Declaración jurada y firma) o **persona
-  jurídica** (plantilla mínima). Todo se puede cambiar después.
+- Se crea **en blanco** (sin secciones, eligiendo persona natural o
+  jurídica) o desde una plantilla base: **persona natural** (Datos
+  personales, Actividad económica, Perfil financiero, Persona expuesta
+  políticamente, Perfil del inversionista, Declaración jurada y firma) o
+  **persona jurídica** (plantilla mínima). Primero se elige cómo empezar y
+  luego el nombre. Todo se puede cambiar después.
 - No puede haber dos secciones ni dos preguntas con el mismo identificador.
 
 ## Secciones
 
 - Tienen título (no vacío) y una lista de preguntas (puede estar vacía).
-- Se pueden agregar, renombrar, ocultar, eliminar, plegar y reordenar (arrastrando o
-  con «Subir»/«Bajar»).
+- Se pueden agregar, renombrar, ocultar, eliminar, plegar y reordenar
+  (arrastrando o con «Subir»/«Bajar»).
+- Una sección **oculta** se conserva en el editor, pero no sale en la vista
+  previa ni en las descargas. Tampoco salen las preguntas de otras secciones
+  que dependen de una de sus preguntas, porque nunca se podrían activar; al
+  ocultarla se avisa cuáles son.
+- Eliminar una sección con preguntas pide confirmar en una ventana, que dice
+  cuántas preguntas se pierden y qué condiciones de otras secciones se
+  quitan. Una sección vacía se elimina sin preguntar.
 
 ## Preguntas
 
@@ -37,6 +46,8 @@ mensajes que ve el usuario están en español simple.
     preguntas de lista.
 - Las preguntas se pueden mover entre secciones (arrastrando, también con el
   teclado).
+- Eliminar una pregunta no pide confirmar: el editor muestra que se eliminó
+  y ofrece deshacerlo.
 
 ## Preguntas condicionales
 
@@ -81,6 +92,26 @@ mensajes que ve el usuario están en español simple.
   errores (se dice cuál) o si pesa más de 2 MB.
 - Se carga como un formulario **nuevo** (id y fechas nuevas); se conservan
   los ids de secciones y preguntas, que usan las condiciones.
+
+## Deshacer y avisos
+
+- «Deshacer» y «Rehacer» cubren los últimos 50 cambios del formulario
+  (también Ctrl+Z y Ctrl+Y o Ctrl+Mayús+Z). No actúan mientras se escribe en
+  un campo, porque ahí deshacen el texto, ni con una ventana abierta.
+- Un cambio con consecuencias (condiciones que se quitan, preguntas que dejan
+  de salir) o que no se permite se explica en una ventana. Si el cambio se
+  hizo, la ventana ofrece deshacerlo.
+- Eliminar un formulario pide confirmar y no se puede deshacer; la ventana
+  sugiere descargar antes una copia de la plantilla.
+
+## Recorrido guiado
+
+- La primera vez que se entra a «Mis formularios» y al editor se muestra un
+  recorrido que señala cada parte de la pantalla. Que ya se vio se recuerda
+  en ese navegador.
+- Se puede saltar en cualquier paso y repetir con «Ver recorrido». Los
+  pasos están en `src/lib/recorrido/pasos.ts`; un paso cuyo elemento no está
+  en la página se salta.
 
 ## Guardado y acceso
 

@@ -176,16 +176,14 @@ saltarlo cuando quieras y volver a verlo con **Ver recorrido**.
 
 ## Limitaciones conocidas
 
-
-- En el PDF, una lista obligatoria de varias respuestas lleva el asterisco,
-  pero el lector de PDF no exige marcar al menos una casilla.
-
 - No incluye: grupos de campos repetibles (accionistas, beneficiarios
   finales), carga de archivos ni firma dibujada a mano.
 - Cada usuario ve solo sus formularios: todavía no se pueden compartir con
   otras personas de la organización.
 - Si dos pestañas editan el mismo formulario a la vez, gana el último cambio
   guardado.
+- En el PDF, una lista obligatoria de varias respuestas lleva el asterisco,
+  pero el lector de PDF no exige marcar al menos una casilla.
 - El PDF usa la fuente estándar de los lectores de PDF: cubre el español
   (tildes, ñ, ¿, ¡, «, »), pero otros símbolos o emojis se reemplazan.
 - Lo que el cliente escribe en el archivo HTML no se guarda dentro del

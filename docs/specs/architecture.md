@@ -13,7 +13,9 @@ El diagrama general está en el [README](../../README.md#arquitectura).
 | Plantillas base | `src/lib/template/default-kyc.ts` | Persona natural (6 secciones) y persona jurídica |
 | Operaciones | `src/lib/template/operaciones.ts`, `condiciones.ts` | Agregar, mover y eliminar secciones y preguntas, y mantener válidas las condiciones |
 | Listas precargadas | `src/lib/listas-precargadas/` | País, tipo de identificación y origen de fondos (fuente única) |
-| Editor | `src/components/editor/` | Secciones plegables, ventana de pregunta, arrastrar y soltar, paneles ajustables |
+| Editor | `src/components/editor/` | Secciones plegables, ventana de pregunta, arrastrar y soltar, paneles ajustables, deshacer y rehacer (`estado.ts`) |
+| Ventanas | `src/components/ui/Dialogo.tsx`, `DialogoConfirmar.tsx` | Ventanas modales sobre `<dialog>`: preguntas, confirmaciones y avisos |
+| Recorrido guiado | `src/lib/recorrido/`, `src/components/recorrido/` | Pasos del recorrido de cada pantalla (datos), posición de la tarjeta y recuerdo de si ya se vio |
 | Vista previa | `src/components/preview/` | Muestra el formulario como lo verá el cliente |
 | Exportación | `src/lib/export/`, `src/components/exportar/` | HTML independiente, PDF rellenable (pdf-lib) y copia de la plantilla como archivo, generados en el navegador |
 | Almacén | `src/lib/almacen/` | Interfaz `AlmacenFormularios`; implementación en Supabase y subida única desde el navegador |
@@ -47,6 +49,9 @@ El diagrama general está en el [README](../../README.md#arquitectura).
   Zod al leer y al guardar: el modelo puede crecer sin migrar columnas.
 - **Exportación en el navegador.** No hay servidor de archivos ni costo por
   descarga; los datos no salen del equipo del usuario.
+- **Recorrido dirigido por datos.** Los pasos del recorrido guiado son una
+  lista en `pasos.ts` que señala elementos marcados con `data-recorrido`; si
+  cambia una pantalla, se cambia la lista, no el componente.
 - **Almacén detrás de una interfaz.** Se empezó con `localStorage` y se pasó
   a Supabase sin tocar el editor ni la lista.
 
